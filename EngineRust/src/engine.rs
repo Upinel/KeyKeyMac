@@ -3222,6 +3222,7 @@ impl EngineSession {
 
     fn blended_should_extend_ascii_token(
         &self,
+        rt: &EngineRuntime,
         ch: char,
         shift: bool,
         caps_lock: bool,
@@ -3257,6 +3258,14 @@ impl EngineSession {
             };
         }
         if matches!(ch, '_' | '@' | '/') {
+            return true;
+        }
+        // English-first typing keeps `google.com`, `don't` and `e-mail` in one token
+        // (`-` still pages back once the user has left Page 1).
+        if self.active_im == BLENDED_QUICK5_ID
+            && rt.is_mixed_quick_english_first()
+            && (matches!(ch, '.' | '\'') || (ch == '-' && self.cand_page == 0))
+        {
             return true;
         }
         if ch == '-' && self.page_count() <= 1 {
@@ -6026,7 +6035,7 @@ impl EngineSession {
                 if let CandidateState::Blended { live_compose, .. } = self.candidates {
                     if live_compose
                         && self.blended_should_extend_ascii_token(
-                            raw_ch, shift, caps_lock, numlock,
+                            rt, raw_ch, shift, caps_lock, numlock,
                         )
                     {
                         return None;
@@ -10122,7 +10131,11 @@ impl EngineSession {
                 caps_lock,
                 cfg.shift_key_always_commit_uppercase,
             );
-            if self.blended_is_ascii_token_mode() {
+            // English-first typing composes capitals too, so `I` and `Google` wait for Space like
+            // any other word.
+            if self.blended_is_ascii_token_mode()
+                || (cfg.is_quick5 && rt.is_mixed_quick_english_first())
+            {
                 if self.generic_keys.len() < BLENDED_TOKEN_MAX_LEN {
                     self.push_generic_key(out_ch, out_ch);
                     self.refresh_blended_mixed_candidates(rt);
@@ -10162,7 +10175,7 @@ impl EngineSession {
             return true;
         }
 
-        if self.blended_should_extend_ascii_token(ch, shift, caps_lock, numlock) {
+        if self.blended_should_extend_ascii_token(rt, ch, shift, caps_lock, numlock) {
             if self.generic_keys.len() < BLENDED_TOKEN_MAX_LEN {
                 self.push_generic_key(ch, physical_ch);
                 self.refresh_blended_mixed_candidates(rt);
@@ -18880,6 +18893,27 @@ abc 乙
         }
         type_keys(&mut sess, &mut rt, b"ha");
         assert_eq!(sess.handle_ov_key(&mut rt, b',' as u32, 0, "").committed_text, "ha,");
+        // Whole English tokens and sentences: the first Space confirms, the second is a space.
+        for (typed, want) in [
+            ("google.com ", "google.com"),
+            ("Google.com ", "Google.com"),
+            ("go.com ", "go.com"),
+            ("iPhone ", "iPhone"),
+            ("don't ", "don't"),
+            ("go-ha ", "go-ha"),
+            ("I  go  to  school  by  bus. ", "I go to school by bus."),
+        ] {
+            let mut out = String::new();
+            for c in typed.chars() {
+                let mods = if c.is_ascii_uppercase() { MOD_SHIFT } else { 0 };
+                let st = sess.handle_ov_key(&mut rt, c.to_ascii_lowercase() as u32, mods, "");
+                out.push_str(&st.committed_text);
+                if !st.handled {
+                    out.push(c);
+                }
+            }
+            assert_eq!(out, want);
+        }
 
         let _ = fs::remove_dir_all(&root);
     }

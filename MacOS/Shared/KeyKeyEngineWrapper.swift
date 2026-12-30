@@ -596,10 +596,19 @@ public final class KeyKeySession {
         alphanumericMode = value
     }
 
+    /// `BlendedQuick5` is always half-width, whatever the Full/Half toggle says.
+    private var locksHalfWidth: Bool {
+        return runtime.primaryInputMethod() == "BlendedQuick5"
+    }
+
+    private var effectiveFullWidthMode: Bool {
+        return fullWidthMode && !locksHalfWidth
+    }
+
     public var isFullWidthMode: Bool {
         runtime.lock.lock()
         defer { runtime.lock.unlock() }
-        return fullWidthMode
+        return effectiveFullWidthMode
     }
 
     public func setFullWidthMode(_ value: Bool) {
@@ -679,7 +688,7 @@ public final class KeyKeySession {
             if useRawOnShift {
                 let raw = kkConsumeBytesToString(kk_session_shift_toggle_raw_text(s, rt))
                 if !raw.isEmpty {
-                    res.committedText = fullWidthMode
+                    res.committedText = effectiveFullWidthMode
                         ? MacKeyTranslator.convertAsciiToFullWidth(raw)
                         : raw
                 }
@@ -700,11 +709,11 @@ public final class KeyKeySession {
         if cfg.showNotifyWindow {
             let lang = cfg.uiLanguage
             if alphanumericMode {
-                res.statusToastBody = fullWidthMode
+                res.statusToastBody = effectiveFullWidthMode
                     ? KeyKeyLocalization.t(lang, zhHK: "英文（全形）", zhCN: "英文（全角）", en: "English (Full-Width)")
                     : KeyKeyLocalization.t(lang, zhHK: "英文", zhCN: "英文", en: "English")
             } else {
-                res.statusToastBody = fullWidthMode
+                res.statusToastBody = effectiveFullWidthMode
                     ? KeyKeyLocalization.t(lang, zhHK: "中文（全形）", zhCN: "中文（全角）", en: "Chinese (Full-Width)")
                     : KeyKeyLocalization.t(lang, zhHK: "中文", zhCN: "中文", en: "Chinese")
             }
@@ -719,13 +728,13 @@ public final class KeyKeySession {
         shiftTapAccepted = false
         _ = dismissAssociatedIfAnyLocked()
         var res = populateSnapshotLocked(handled: true)
-        fullWidthMode.toggle()
+        if !locksHalfWidth { fullWidthMode.toggle() }
         res.handled = true
         res.stateChanged = true
         let cfg = runtime.appearanceSettings
         if cfg.showNotifyWindow {
             let lang = cfg.uiLanguage
-            res.statusToastBody = fullWidthMode
+            res.statusToastBody = effectiveFullWidthMode
                 ? KeyKeyLocalization.t(lang, zhHK: "全形", zhCN: "全角", en: "Full-Width")
                 : KeyKeyLocalization.t(lang, zhHK: "半形", zhCN: "半角", en: "Half-Width")
         }
@@ -804,7 +813,7 @@ public final class KeyKeySession {
         if MacKeyTranslator.isNavigationOrEditKeyCode(keyCode) { return true }
         if ctrl && !opt && keyCode == MacKeyTranslator.vkSpace { return true }
         if opt && !ctrl { return true }
-        if !ctrl && !opt && !shift && keyCode == MacKeyTranslator.vkSpace && !fullWidthMode { return true }
+        if !ctrl && !opt && !shift && keyCode == MacKeyTranslator.vkSpace && !effectiveFullWidthMode { return true }
         return false
     }
 
@@ -825,6 +834,23 @@ public final class KeyKeySession {
         var res = KeyKeyStepSnapshot()
         guard let s = rawSession, let rt = runtime.rawRuntime else { return res }
         if !activated { activate() }
+
+        // Shift is often still held for the Space after a capital ("I "). With half-width locked
+        // there is no width to toggle, so treat Shift+Space as a plain Space.
+        if input.keyCode == MacKeyTranslator.vkSpace && !input.isKeyUp && !input.isFlagsChanged
+            && input.modifierFlags.contains(.shift)
+            && input.modifierFlags.isDisjoint(with: [.control, .option, .command])
+            && locksHalfWidth {
+            return handleMacKey(
+                MacKeyInput(
+                    keyCode: input.keyCode,
+                    characters: input.characters,
+                    modifierFlags: input.modifierFlags.subtracting(.shift)
+                ),
+                testOnly: testOnly,
+                now: now
+            )
+        }
 
         let flags = input.modifierFlags
         let shiftDown = flags.contains(.shift)
@@ -972,7 +998,7 @@ public final class KeyKeySession {
 
         let effectiveAlpha = cfg.capsLockAlphanumeric ? capsLockOn : alphanumericMode
         if effectiveAlpha && !composingOrCand {
-            if fullWidthMode && !ctrlDown && !optDown {
+            if effectiveFullWidthMode && !ctrlDown && !optDown {
                 if input.keyCode == MacKeyTranslator.vkSpace {
                     res.handled = true
                     if !testOnly { res.committedText = "\u{3000}" }
@@ -1008,7 +1034,7 @@ public final class KeyKeySession {
             return res
         }
 
-        if !composingOrCand && input.keyCode == MacKeyTranslator.vkSpace && !shiftDown && !ctrlDown && !optDown && fullWidthMode {
+        if !composingOrCand && input.keyCode == MacKeyTranslator.vkSpace && !shiftDown && !ctrlDown && !optDown && effectiveFullWidthMode {
             res.handled = true
             if !testOnly {
                 kk_session_note_passthrough_key(s, UInt32(KK_KEY_SPACE), 0)
@@ -1027,7 +1053,7 @@ public final class KeyKeySession {
             return dismissAssociatedIfAnyLocked() ?? res
         }
 
-        let wantsChineseFullWidthFallback = fullWidthMode && !ctrlDown && !optDown &&
+        let wantsChineseFullWidthFallback = effectiveFullWidthMode && !ctrlDown && !optDown &&
             ((input.keyCode == MacKeyTranslator.vkSpace && !shiftDown) || translated.printableAscii != nil)
 
         if testOnly {
@@ -1073,7 +1099,7 @@ public final class KeyKeySession {
             kk_session_handle_key(s, rt, keyCode, mods, dp, dl)
         }
         var res = KeyKeyStepSnapshot.decode(raw)
-        if fullWidthMode && !res.committedText.isEmpty {
+        if effectiveFullWidthMode && !res.committedText.isEmpty {
             res.committedText = MacKeyTranslator.convertAsciiToFullWidth(res.committedText)
         }
         return res

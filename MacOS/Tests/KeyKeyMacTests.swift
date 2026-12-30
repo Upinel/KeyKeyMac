@@ -3912,6 +3912,37 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                        && handSnap.candidateAnnotations.dropFirst().first?.hasPrefix("hand · 英譯") == true
                        && handCommit.committedText == "hand",
                        "S13o(2b): BlendedQuick5 (hi=\(hiSnap.candidates) vs quick=\(quickAlone.candidates), hion=\(hionSnap.candidates) -> '\(hionCommit.committedText)', dwjjmwlp=\(nsewSnap.candidates), but=\(qButSnap.candidates), forget=\(qForgetSnap.candidates), lift=\(qLiftSnap.candidates), hand=\(handSnap.candidates))")
+
+                // (2c) Real macOS key events: whole English tokens, and half-width even in Full-Width mode
+                s36.clearComposition()
+                let qwerty: [Character: UInt16] = [
+                    "a": 0, "s": 1, "h": 4, "g": 5, "c": 8, "b": 11, "e": 14, "y": 16, "t": 17,
+                    "2": 19, "o": 31, "u": 32, "i": 34, "l": 37, ",": 43, "/": 44, "m": 46, ".": 47, " ": 49
+                ]
+                // "_" is Shift+Space; keys KeyKey does not handle reach the app unchanged.
+                func typeMac(_ text: String) -> String {
+                    var out = ""
+                    for ch in text {
+                        let shifted = ch.isUppercase || ch == "?" || ch == "_"
+                        let base: Character = ch == "?" ? "/" : (ch == "_" ? " " : Character(ch.lowercased()))
+                        let snap = s36.handleMacKey(MacKeyInput(
+                            keyCode: qwerty[base]!, characters: String(ch == "_" ? " " : ch),
+                            modifierFlags: shifted ? .shift : []
+                        ))
+                        out += snap.committedText
+                        if !snap.handled { out.append(ch == "_" ? " " : ch) }
+                    }
+                    return out
+                }
+                s36.setFullWidthMode(true)
+                let macURL = typeMac("google.com ")
+                let macSentence = typeMac("I_ go  to  school  by  bus. ")
+                let macPunct = typeMac("hi2,.?")
+                expect(macURL == "google.com" && macSentence == "I go to school by bus."
+                       && macPunct == "我,.?" && !s36.isFullWidthMode,
+                       "S13o(2c): BlendedQuick5 types whole English tokens and stays half-width (url='\(macURL)', sentence='\(macSentence)', punct='\(macPunct)', full=\(s36.isFullWidthMode))")
+                s36.setFullWidthMode(false)
+
                 s36.clearComposition()
                 _ = rt36.setPrimaryInputMethod("BlendedMixed")
                 s36.activate()
