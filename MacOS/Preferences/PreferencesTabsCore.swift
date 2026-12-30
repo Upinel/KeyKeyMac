@@ -564,6 +564,24 @@ struct CangjieSimplexTabView: View {
                             isOn: store.deferredBinding(\.enableEnglishTranslation)
                         )
 
+                        Toggle(
+                            store.t(
+                                "按 Enter 送出英文後自動加空格（適用於兩種混合輸入）",
+                                "按 Enter 送出英文后自动加空格（适用于两种混合输入）",
+                                "Add a space after Enter commits English (both Mixed modes)"
+                            ),
+                            isOn: store.deferredBinding(\.addSpaceAfterEnglishEnter)
+                        )
+
+                        Toggle(
+                            store.t(
+                                "速成混合輸入：按空白鍵送出英文原文（第 1 位），速成由 2 開始",
+                                "速成混合输入：按空格键送出英文原文（第 1 位），速成由 2 开始",
+                                "Mixed (Quick 5): Space commits the typed English (#1); Quick starts at 2"
+                            ),
+                            isOn: store.deferredBinding(\.mixedQuickEnglishFirst)
+                        )
+
                         Text(store.t(
                             "「混合輸入」同時支援三代＋五代倉頡字碼（附 (+字根) 餘碼提示）、粵語（沿用智慧粵語拼音方案）、英譯候選，以及直接輸入網址、電郵與數字（按 Enter 送出英文原文）；上方開關亦可讓倉頡、速成、五筆畫、智慧粵語及漢語拼音共用英譯候選。",
                             "「混合输入」同时支持三代＋五代仓颉字码（附 (+字根) 余码提示）、粤语（沿用智慧粤语拼音方案）、英译候选，以及直接输入网址、电邮与数字（按 Enter 送出英文原文）；上方开关亦可让仓颉、速成、五笔画、智慧粤语及汉语拼音共用英译候选。",

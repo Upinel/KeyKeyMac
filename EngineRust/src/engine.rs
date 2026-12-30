@@ -24,6 +24,12 @@ pub const LOADER_IDENTIFIER: &str = "com.keykeywin.KeyKey";
 pub const LOADER_NAME: &str = "KeyKey";
 pub const DEFAULT_PRIMARY_INPUT_METHOD: &str = "SmartCantonese";
 pub const BLENDED_MIXED_ID: &str = "BlendedMixed";
+/// Quick 5 (HK) + Cantonese + English sibling of `BlendedMixed` (`速成五代＋粵語＋英譯`).
+pub const BLENDED_QUICK5_ID: &str = "BlendedQuick5";
+
+fn is_blended_im(module_id: &str) -> bool {
+    module_id == BLENDED_MIXED_ID || module_id == BLENDED_QUICK5_ID
+}
 pub const SIMPLIFIED_FILTER_ID: &str = "ChineseCharacterConvertor-TC2SC";
 pub const ASSOC_FILTER_ID: &str = "AssociatedPhrase";
 pub const BOPOMOFO_CORRECTION_FILTER_ID: &str = "BopomofoCorrection";
@@ -272,6 +278,7 @@ impl Default for HanyuPinyinConfig {
 
 #[derive(Debug, Clone)]
 struct BlendedMixedConfig {
+    is_quick5: bool,            // `BlendedQuick5`: Quick 5 (HK) replaces the Cangjie 3/5 layer
     cangjie_generation: String, // "3" (default) or "5"
     use_encoding: String,       // "BIG5-HKSCS" (default)
     use_dynamic_frequency: bool,
@@ -283,6 +290,7 @@ struct BlendedMixedConfig {
 impl Default for BlendedMixedConfig {
     fn default() -> Self {
         Self {
+            is_quick5: false,
             cangjie_generation: "3".to_string(),
             use_encoding: "BIG5-HKSCS".to_string(),
             use_dynamic_frequency: true,
@@ -295,18 +303,22 @@ impl Default for BlendedMixedConfig {
 
 impl BlendedMixedConfig {
     fn cangjie_module_id(&self) -> &'static str {
-        if self.cangjie_generation.trim() == "5" {
+        if self.is_quick5 {
+            "Generic-simplex5-hk-cin"
+        } else if self.cangjie_generation.trim() == "5" {
             "Generic-cj5-hk-cin"
         } else {
             "Generic-cj-cin"
         }
     }
 
-    fn secondary_cangjie_module_id(&self) -> &'static str {
-        if self.cangjie_generation.trim() == "5" {
-            "Generic-cj-cin"
+    fn secondary_cangjie_module_id(&self) -> Option<&'static str> {
+        if self.is_quick5 {
+            None
+        } else if self.cangjie_generation.trim() == "5" {
+            Some("Generic-cj-cin")
         } else {
-            "Generic-cj5-hk-cin"
+            Some("Generic-cj5-hk-cin")
         }
     }
 }
@@ -935,6 +947,20 @@ impl EngineRuntime {
             .to_string();
         push_im(&mut list, BLENDED_MIXED_ID, blended_name);
 
+        if self
+            .cin_localized_name_without_decode("Generic-simplex5-hk-cin", loc)
+            .is_some()
+        {
+            let blended_quick_name = ui_loc
+                .pick(
+                    "混合輸入（速成五代＋粵語＋英譯）",
+                    "混合输入（速成五代＋粤语＋英译）",
+                    "Mixed (Quick 5 + Cantonese + EN)",
+                )
+                .to_string();
+            push_im(&mut list, BLENDED_QUICK5_ID, blended_quick_name);
+        }
+
         if let Some(st5_name) = self.cin_localized_name_without_decode("Generic-stroke5-cin", loc) {
             push_im(&mut list, "Generic-stroke5-cin", st5_name);
         }
@@ -1174,6 +1200,20 @@ impl EngineRuntime {
             .get_bool("EnableEnglishTranslation", false)
     }
 
+    /// `BlendedQuick5` puts the typed English at #1 (Space commits it) and starts Quick at #2.
+    fn is_mixed_quick_english_first(&self) -> bool {
+        self.loader_plist
+            .root()
+            .get_bool("MixedQuickEnglishFirst", true)
+    }
+
+    /// Opt-in: mixed input appends one space after `Enter` commits raw English.
+    fn adds_space_after_english_enter(&self) -> bool {
+        self.loader_plist
+            .root()
+            .get_bool("AddSpaceAfterEnglishEnter", false)
+    }
+
     pub fn has_english_translation_prefix(&self, raw_pat: &str) -> bool {
         let pat = raw_pat.trim().to_ascii_lowercase();
         if pat.is_empty()
@@ -1309,6 +1349,93 @@ impl EngineRuntime {
             }
         }
         merged
+    }
+
+    /// Resolves concatenated two-key Quick codes (`hion` = `hi` + `on`) to 2..=4-character lexicon
+    /// words. Previously chosen words come first, then `CustomAssociatedPhrases.txt` entries, then
+    /// lexicon words by frequency.
+    fn lookup_quick_phrases(
+        &self,
+        quick_id: &str,
+        cin: &CinTable,
+        cfg: &GenericImConfig,
+        pat: &str,
+    ) -> Vec<String> {
+        const MAX_QUICK_PHRASES: usize = 9;
+        if !matches!(pat.len(), 4 | 6 | 8) || !pat.bytes().all(|b| b.is_ascii_lowercase()) {
+            return Vec::new();
+        }
+        let mut chars_per_code: Vec<Vec<String>> = Vec::with_capacity(pat.len() / 2);
+        for start in (0..pat.len()).step_by(2) {
+            let (chars, _) = self.lookup_generic_candidates(
+                quick_id,
+                cin,
+                cfg,
+                &pat[start..start + 2],
+                64,
+                false,
+            );
+            if chars.is_empty() {
+                return Vec::new();
+            }
+            chars_per_code.push(chars);
+        }
+        let tail_sets: Vec<HashSet<&str>> = chars_per_code[1..]
+            .iter()
+            .map(|chars| chars.iter().map(|c| c.as_str()).collect())
+            .collect();
+        let learned: Vec<&str> = if cfg.use_dynamic_frequency {
+            self.user_cache
+                .generic_orders
+                .get(&(BLENDED_QUICK5_ID.to_string(), pat.to_string()))
+                .map(|list| list.iter().map(|e| e.candidate.as_str()).collect())
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let matches_codes = |tail: &str| {
+            let mut buf = [0u8; 4];
+            tail.chars().count() == tail_sets.len()
+                && tail
+                    .chars()
+                    .zip(&tail_sets)
+                    .all(|(c, set)| set.contains(&*c.encode_utf8(&mut buf)))
+        };
+        // The associated-phrase table keeps only 72 tails per character (dropping words such as
+        // `東南西北`), so search the whole lexicon and use that table only for the user's own tails.
+        let mut best: std::collections::HashMap<String, f32> = std::collections::HashMap::new();
+        for head in &chars_per_code[0] {
+            if let Some(tails) = self.custom_assoc.get(head) {
+                for tail in tails.iter().filter(|t| matches_codes(t)) {
+                    best.insert(format!("{head}{tail}"), f32::INFINITY);
+                }
+            }
+            let Some(head_ch) = head.chars().next() else {
+                continue;
+            };
+            for (word, log_prob) in self.lexicon.phrases_with_head(head_ch) {
+                if matches_codes(&word[head_ch.len_utf8()..]) {
+                    best.entry(word.to_string()).or_insert(log_prob);
+                }
+            }
+        }
+        let mut hits: Vec<(usize, f32, String)> = best
+            .into_iter()
+            .map(|(word, log_prob)| {
+                let learned_idx = learned
+                    .iter()
+                    .position(|w| *w == word)
+                    .unwrap_or(usize::MAX);
+                (learned_idx, log_prob, word)
+            })
+            .collect();
+        hits.sort_by(|a, b| {
+            a.0.cmp(&b.0)
+                .then_with(|| b.1.total_cmp(&a.1))
+                .then_with(|| a.2.cmp(&b.2))
+        });
+        hits.truncate(MAX_QUICK_PHRASES);
+        hits.into_iter().map(|(_, _, word)| word).collect()
     }
 
     pub fn convert_output_filters(&self, input: &str) -> String {
@@ -1515,7 +1642,7 @@ impl EngineRuntime {
         match module_id {
             "SmartCantonese" | "SmartMandarin" | "TraditionalMandarin" => String::new(),
             "HanyuPinyin" => self.hanyu_pinyin_config().use_encoding,
-            BLENDED_MIXED_ID => self.blended_mixed_config().use_encoding,
+            BLENDED_MIXED_ID | BLENDED_QUICK5_ID => self.blended_mixed_config(module_id).use_encoding,
             _ => self.generic_im_config(module_id).use_encoding,
         }
     }
@@ -1524,7 +1651,7 @@ impl EngineRuntime {
         match module_id {
             "SmartCantonese" => self.smart_cantonese_config().shift_key_always_commit_uppercase,
             "HanyuPinyin" => self.hanyu_pinyin_config().shift_key_always_commit_uppercase,
-            BLENDED_MIXED_ID => self.blended_mixed_config().shift_key_always_commit_uppercase,
+            BLENDED_MIXED_ID | BLENDED_QUICK5_ID => self.blended_mixed_config(module_id).shift_key_always_commit_uppercase,
             "SmartMandarin" => self.smart_mandarin_config().shift_key_always_commit_uppercase,
             "TraditionalMandarin" => false,
             _ => self.generic_im_config(module_id).shift_key_always_commit_uppercase,
@@ -1671,9 +1798,12 @@ impl EngineRuntime {
         cfg
     }
 
-    fn blended_mixed_config(&self) -> BlendedMixedConfig {
-        let mut cfg = BlendedMixedConfig::default();
-        if let Some(root) = self.module_plist_root(BLENDED_MIXED_ID) {
+    fn blended_mixed_config(&self, module_id: &str) -> BlendedMixedConfig {
+        let mut cfg = BlendedMixedConfig {
+            is_quick5: module_id == BLENDED_QUICK5_ID,
+            ..BlendedMixedConfig::default()
+        };
+        if let Some(root) = self.module_plist_root(module_id) {
             if let Some(gen) = root.get_str("CangjieGeneration") {
                 let t = gen.trim();
                 if t == "3" || t == "5" {
@@ -3073,7 +3203,7 @@ impl EngineSession {
     }
 
     fn blended_is_ascii_token_mode(&self) -> bool {
-        self.active_im == BLENDED_MIXED_ID
+        is_blended_im(&self.active_im)
             && !self.generic_keys.is_empty()
             && self
                 .generic_keys
@@ -3097,7 +3227,7 @@ impl EngineSession {
         caps_lock: bool,
         numlock: bool,
     ) -> bool {
-        if self.active_im != BLENDED_MIXED_ID || self.generic_keys.is_empty() || numlock {
+        if !is_blended_im(&self.active_im) || self.generic_keys.is_empty() || numlock {
             return false;
         }
         let in_token = self.blended_is_ascii_token_mode();
@@ -3347,6 +3477,19 @@ impl EngineSession {
         let total = self.candidates.total_len();
         let start = self.cand_page * self.per_page();
         total.saturating_sub(start).min(self.per_page())
+    }
+
+    /// Commits what the user typed after `Enter`, plus a trailing space for English in the mixed
+    /// modes when `AddSpaceAfterEnglishEnter` is on. Digits-only text never gets a space.
+    fn finalize_raw_enter(&mut self, rt: &EngineRuntime, raw: &str) {
+        if is_blended_im(&self.active_im)
+            && raw.bytes().any(|b| b.is_ascii_alphabetic())
+            && rt.adds_space_after_english_enter()
+        {
+            self.finalize_commit(rt, &format!("{raw} "));
+        } else {
+            self.finalize_commit(rt, raw);
+        }
     }
 
     fn finalize_commit(&mut self, rt: &EngineRuntime, raw_text: &str) {
@@ -3699,7 +3842,7 @@ impl EngineSession {
             CandidateState::Blended { items, .. } => {
                 if let Some(cand) = items.get(global_idx) {
                     if let Some((ref mod_id, ref qk)) = cand.dynamic_key {
-                        if rt.blended_mixed_config().use_dynamic_frequency {
+                        if rt.blended_mixed_config(&self.active_im).use_dynamic_frequency {
                             let db_path = rt.user_phrase_db_path();
                             user_db::record_generic_candidate_choice(
                                 &db_path,
@@ -3948,7 +4091,7 @@ impl EngineSession {
             "HanyuPinyin" => self.test_hanyu_pinyin_key(rt, key_code, ov_modifiers),
             "SmartMandarin" => self.test_smart_mandarin_key(rt, key_code, ov_modifiers),
             "TraditionalMandarin" => self.test_traditional_mandarin_key(rt, key_code, ov_modifiers),
-            BLENDED_MIXED_ID => self.test_blended_mixed_key(rt, key_code, ov_modifiers),
+            BLENDED_MIXED_ID | BLENDED_QUICK5_ID => self.test_blended_mixed_key(rt, key_code, ov_modifiers),
             _ => self.test_generic_cin_key(rt, &active, key_code, ov_modifiers),
         }
     }
@@ -4010,9 +4153,8 @@ impl EngineSession {
         if self.last_context_was_ascii_digit && matches!(ch, '.' | ',' | ':') {
             return false;
         }
-        let cfg = rt.blended_mixed_config();
-        let cj_cfg = rt.generic_im_config(cfg.cangjie_module_id());
-        Self::generic_punctuation_for_key(rt, &cj_cfg, ch).is_some()
+        let cfg = rt.blended_mixed_config(&self.active_im);
+        Self::blended_punctuation_for_key(rt, &cfg, ch).is_some()
     }
 
     /// Resolves direct English letter case when `MOD_SHIFT` or `MOD_CAPSLOCK` is active on an ASCII
@@ -4538,7 +4680,7 @@ impl EngineSession {
             "TraditionalMandarin" => {
                 self.handle_traditional_mandarin_key(rt, key_code, ov_modifiers)
             }
-            BLENDED_MIXED_ID => self.handle_blended_mixed_key(rt, key_code, ov_modifiers),
+            BLENDED_MIXED_ID | BLENDED_QUICK5_ID => self.handle_blended_mixed_key(rt, key_code, ov_modifiers),
             _ => self.handle_generic_cin_key(rt, &active, key_code, ov_modifiers),
         };
         let handled = handled || !self.committed.is_empty();
@@ -5492,9 +5634,9 @@ impl EngineSession {
         match key_code {
             KEY_ESC => {
                 if matches!(self.candidates, CandidateState::Blended { .. })
-                    && self.active_im == BLENDED_MIXED_ID
+                    && is_blended_im(&self.active_im)
                     && !self.generic_keys.is_empty()
-                    && !rt.blended_mixed_config().clear_composing_text_with_esc
+                    && !rt.blended_mixed_config(&self.active_im).clear_composing_text_with_esc
                 {
                     self.beep = true;
                     self.state_changed = true;
@@ -5530,7 +5672,7 @@ impl EngineSession {
                 self.clear_generic_keys();
                 self.english_fallback_keys.clear();
                 self.close_candidates();
-                self.finalize_commit(rt, &raw);
+                self.finalize_raw_enter(rt, &raw);
                 Some(true)
             }
             KEY_RETURN => {
@@ -5550,7 +5692,7 @@ impl EngineSession {
                     self.clear_generic_keys();
                     self.english_fallback_keys.clear();
                     self.close_candidates();
-                    self.finalize_commit(rt, &raw);
+                    self.finalize_raw_enter(rt, &raw);
                     return Some(true);
                 }
                 let global = self.cand_page * self.per_page() + self.cand_highlight;
@@ -5935,10 +6077,8 @@ impl EngineSession {
                         return None;
                     }
                     if !numlock && (!matches!(raw_ch, '<' | '>') || pc <= 1) {
-                        let cj_cfg = rt.generic_im_config(
-                            rt.blended_mixed_config().cangjie_module_id(),
-                        );
-                        if let Some(punct) = Self::generic_punctuation_for_key(rt, &cj_cfg, raw_ch)
+                        let cfg = rt.blended_mixed_config(&self.active_im);
+                        if let Some(punct) = Self::blended_punctuation_for_key(rt, &cfg, raw_ch)
                         {
                             let start_len = self.committed.len();
                             let global = self.cand_page * self.per_page() + self.cand_highlight;
@@ -9288,7 +9428,7 @@ impl EngineSession {
             self.close_candidates();
             return;
         }
-        let bcfg = rt.blended_mixed_config();
+        let bcfg = rt.blended_mixed_config(&self.active_im);
         if self.blended_is_ascii_token_mode() {
             let raw_pat: String = self.generic_raw_keys.iter().collect();
             self.candidates = CandidateState::Blended {
@@ -9307,9 +9447,10 @@ impl EngineSession {
         }
 
         let pri_mod_id = bcfg.cangjie_module_id();
-        let sec_mod_id = bcfg.secondary_cangjie_module_id();
+        let sec_mod_opt = bcfg.secondary_cangjie_module_id();
         let pri_cin = rt.lookup_cin_table(pri_mod_id);
-        let sec_cin = rt.lookup_cin_table(sec_mod_id);
+        let sec_cin = sec_mod_opt.and_then(|id| rt.lookup_cin_table(id));
+        let sec_mod_id = sec_mod_opt.unwrap_or(pri_mod_id);
         let mut pri_cfg = rt.generic_im_config(pri_mod_id);
         pri_cfg.use_encoding = bcfg.use_encoding.clone();
         pri_cfg.use_dynamic_frequency = bcfg.use_dynamic_frequency;
@@ -9318,13 +9459,23 @@ impl EngineSession {
         sec_cfg.use_dynamic_frequency = bcfg.use_dynamic_frequency;
 
         let has_wc = pat.contains('?') || pat.contains('*');
-        let is_zx_punct = pat.starts_with("zx");
-        let is_non_zx_z = pat.starts_with('z') && !is_zx_punct;
+        // Quick 5 `z*` codes (`zb` -> `，`) are ordinary two-key codes, so the Cangjie-only `z` rules
+        // do not apply to `BlendedQuick5`.
+        let is_quick5 = bcfg.is_quick5;
+        let is_zx_punct = !is_quick5 && pat.starts_with("zx");
+        let is_non_zx_z = !is_quick5 && pat.starts_with('z') && !is_zx_punct;
         let mut items: Vec<BlendedCandidate> = Vec::new();
         let mut text_to_idx: std::collections::HashMap<String, usize> =
             std::collections::HashMap::new();
         let mut cj_exact_count = 0usize;
         let mut cj_prefix_tail_start: Option<usize> = None;
+        let page_len = bcfg.selection_keys.len().max(1);
+        // `BlendedQuick5` only: Quick hits on Page 1 (`quick_head_len`), and the overflow that is
+        // placed behind one page of Cantonese/English.
+        let english_first = is_quick5 && rt.is_mixed_quick_english_first();
+        let quick_page1_len = page_len - usize::from(english_first && page_len > 1);
+        let mut quick_head_len = 0usize;
+        let mut quick_rest: Vec<BlendedCandidate> = Vec::new();
 
         // 1. Unified Cangjie layer (`倉`): preferred CJ3/CJ5 exact match locked at #1,
         //    sibling-generation exact matches immediately behind with per-table `dynamic_key`,
@@ -9383,6 +9534,27 @@ impl EngineSession {
                     }
                 }
             }
+        } else if is_quick5 {
+            // Quick 5 layer (`速`): keep the table's own order for the whole first page, so the
+            // familiar Quick positions match the standalone `Generic-simplex5-hk-cin`.
+            if let Some(ref cin) = pri_cin {
+                let (quick_exact, _) =
+                    rt.lookup_generic_candidates(pri_mod_id, cin, &pri_cfg, &pat, 64, false);
+                for c in quick_exact {
+                    let cand = BlendedCandidate {
+                        text: c.clone(),
+                        annotation: format!("{pat} · 速"),
+                        dynamic_key: Some((pri_mod_id.to_string(), pat.clone())),
+                    };
+                    if items.len() < quick_page1_len {
+                        text_to_idx.insert(c, items.len());
+                        items.push(cand);
+                    } else {
+                        quick_rest.push(cand);
+                    }
+                }
+            }
+            quick_head_len = items.len();
         } else if !is_non_zx_z {
             for (mod_id, cin_opt, cfg_ref) in [
                 (pri_mod_id, &pri_cin, &pri_cfg),
@@ -9425,6 +9597,7 @@ impl EngineSession {
             let canto_cfg = rt.smart_cantonese_config();
             let canto_scheme = canto_cfg.scheme;
             let mut canto_scored: Vec<(f32, String, String)> = Vec::new();
+            let mut is_canto_syllable = false;
             // 2a. Single-syllable readings in active scheme (NewYale default / Yale / SidneyLau / EduHK / Jyutping).
             if pat.len() <= 8 {
                 let parsed = cantonese::parse_cantonese_syllable(canto_scheme, &pat);
@@ -9436,6 +9609,7 @@ impl EngineSession {
                     let q = format!("{}{}", cantonese::CANTONESE_KEY_PREFIX, syl.jyutping_base);
                     for hit in rt.lexicon.find_unigrams(&q).into_iter().take(16) {
                         if EngineRuntime::matches_encoding_filter(&bcfg.use_encoding, hit.value) {
+                            is_canto_syllable = true;
                             canto_scored.push((
                                 hit.log_prob,
                                 hit.value.to_string(),
@@ -9585,8 +9759,52 @@ impl EngineSession {
                 );
             }
 
+            // 3.6. `BlendedQuick5`: Quick Page 1, one page of Cantonese/English, remaining Quick
+            //      characters, then remaining Cantonese/English.
+            if !quick_rest.is_empty() {
+                let lead_end = (quick_head_len + page_len).min(items.len());
+                let tail = items.split_off(lead_end);
+                let mut placed: HashSet<String> = items.iter().map(|it| it.text.clone()).collect();
+                cj_prefix_tail_start = Some(lead_end);
+                for it in quick_rest.drain(..).chain(tail) {
+                    if placed.insert(it.text.clone()) {
+                        items.push(it);
+                    }
+                }
+            }
+
+            // 3.7. `BlendedQuick5` phrase codes (`hion` = `hi` 我 + `on` 們 -> `我們`). They lead unless
+            //      the letters also spell an exact English word (placed right after its translations)
+            //      or a Cantonese syllable (placed from Slot #2).
+            if is_quick5 {
+                if let Some(ref cin) = pri_cin {
+                    let phrases = rt.lookup_quick_phrases(pri_mod_id, cin, &pri_cfg, &pat);
+                    if !phrases.is_empty() {
+                        items.retain(|it| !phrases.contains(&it.text));
+                        let en_exact_ann = format!("{pat} · 英譯");
+                        let en_lead = items
+                            .iter()
+                            .take_while(|it| it.annotation.starts_with(&en_exact_ann))
+                            .count()
+                            .min(4);
+                        let at = en_lead
+                            .max(usize::from(is_canto_syllable))
+                            .min(items.len());
+                        let phrase_items: Vec<BlendedCandidate> = phrases
+                            .into_iter()
+                            .map(|text| BlendedCandidate {
+                                text,
+                                annotation: format!("{pat} · 速"),
+                                dynamic_key: Some((BLENDED_QUICK5_ID.to_string(), pat.clone())),
+                            })
+                            .collect();
+                        items.splice(at..at, phrase_items);
+                    }
+                }
+            }
+
             // 4. Literal English candidate (`EN`) for true 中英混打.
-            if pat.len() >= 2 && !text_to_idx.contains_key(&pat) {
+            if !english_first && pat.len() >= 2 && !text_to_idx.contains_key(&pat) {
                 items.push(BlendedCandidate {
                     text: pat.clone(),
                     annotation: "EN".to_string(),
@@ -9605,7 +9823,9 @@ impl EngineSession {
             items.len()
         };
         let rank_end_idx = cj_prefix_tail_start.unwrap_or(en_tail_idx).min(en_tail_idx);
-        if rank_end_idx > 2 && !self.adjacent_prev_raw_text.is_empty() {
+        // `BlendedQuick5` keeps every Page 1 Quick position fixed, not only Slot #1.
+        let rank_start_idx = quick_head_len.max(1);
+        if rank_end_idx > rank_start_idx + 1 && !self.adjacent_prev_raw_text.is_empty() {
             let mut bigram_scores: std::collections::HashMap<String, f32> =
                 std::collections::HashMap::new();
             let last_char_owned: Option<String> = if self.adjacent_prev_raw_text.chars().count() > 1 {
@@ -9649,12 +9869,12 @@ impl EngineSession {
                 }
             }
             if !bigram_scores.is_empty()
-                && items[1..rank_end_idx]
+                && items[rank_start_idx..rank_end_idx]
                     .iter()
                     .any(|it| bigram_scores.contains_key(&it.text))
             {
                 let mut ranked: Vec<(bool, f32, usize, BlendedCandidate)> = items
-                    .drain(1..rank_end_idx)
+                    .drain(rank_start_idx..rank_end_idx)
                     .enumerate()
                     .map(|(idx, it)| {
                         let sc = bigram_scores.get(&it.text).copied();
@@ -9669,10 +9889,21 @@ impl EngineSession {
                         })
                         .then_with(|| a.2.cmp(&b.2))
                 });
-                let tail = items.split_off(1);
+                let tail = items.split_off(rank_start_idx);
                 items.extend(ranked.into_iter().map(|(_, _, _, it)| it));
                 items.extend(tail);
             }
+        }
+
+        if english_first {
+            items.insert(
+                0,
+                BlendedCandidate {
+                    text: pat.clone(),
+                    annotation: "EN".to_string(),
+                    dynamic_key: None,
+                },
+            );
         }
 
         if items.is_empty() {
@@ -9798,7 +10029,7 @@ impl EngineSession {
         key_code: u32,
         ov_modifiers: u32,
     ) -> bool {
-        let cfg = rt.blended_mixed_config();
+        let cfg = rt.blended_mixed_config(&self.active_im);
         let ctrl = (ov_modifiers & MOD_CTRL) != 0;
         let alt = (ov_modifiers & (MOD_ALT | MOD_OPT)) != 0;
         let shift = (ov_modifiers & MOD_SHIFT) != 0;
@@ -9837,7 +10068,7 @@ impl EngineSession {
                     let raw: String = self.generic_raw_keys.iter().collect();
                     self.clear_generic_keys();
                     self.close_candidates();
-                    self.finalize_commit(rt, &raw);
+                    self.finalize_raw_enter(rt, &raw);
                     return true;
                 }
                 return false;
@@ -9915,7 +10146,8 @@ impl EngineSession {
 
         if !caps_lock
             && ((!shift && ch.is_ascii_lowercase())
-                || (!self.generic_keys.is_empty()
+                || (!cfg.is_quick5
+                    && !self.generic_keys.is_empty()
                     && !self.blended_is_ascii_token_mode()
                     && matches!(ch, '?' | '*')))
         {
@@ -9949,8 +10181,7 @@ impl EngineSession {
             return false;
         }
 
-        let cj_cfg = rt.generic_im_config(cfg.cangjie_module_id());
-        if let Some(punct) = Self::generic_punctuation_for_key(rt, &cj_cfg, ch) {
+        if let Some(punct) = Self::blended_punctuation_for_key(rt, &cfg, ch) {
             if self.generic_keys.is_empty() {
                 self.finalize_commit(rt, &punct);
                 return true;
@@ -10032,6 +10263,20 @@ impl EngineSession {
             }
         }
         Self::generic_chinese_punctuation(ch)
+    }
+
+    /// Punctuation for the mixed modes: `BlendedQuick5` always uses half-width, `BlendedMixed`
+    /// follows its Cangjie table's punctuation style.
+    fn blended_punctuation_for_key(
+        rt: &EngineRuntime,
+        cfg: &BlendedMixedConfig,
+        ch: char,
+    ) -> Option<String> {
+        if cfg.is_quick5 {
+            return Self::generic_chinese_punctuation(ch).map(|_| ch.to_string());
+        }
+        let cj_cfg = rt.generic_im_config(cfg.cangjie_module_id());
+        Self::generic_punctuation_for_key(rt, &cj_cfg, ch)
     }
 
     fn handle_generic_cin_key(
@@ -10556,7 +10801,7 @@ impl EngineSession {
                     .push((0, snap.cursor_index_utf16));
                 snap.candidate_header = snap.composing_text.clone();
             }
-        } else if self.active_im == BLENDED_MIXED_ID && !self.generic_keys.is_empty() {
+        } else if is_blended_im(&self.active_im) && !self.generic_keys.is_empty() {
             if self.blended_is_ascii_token_mode() {
                 let raw_pat: String = self.generic_raw_keys.iter().collect();
                 snap.composing_text = raw_pat.clone();
@@ -10569,18 +10814,19 @@ impl EngineSession {
                 }
             } else {
                 let pat: String = self.generic_keys.iter().collect();
-                let bcfg = rt.blended_mixed_config();
+                let bcfg = rt.blended_mixed_config(&self.active_im);
                 let pri_mod_id = bcfg.cangjie_module_id();
                 let sec_mod_id = bcfg.secondary_cangjie_module_id();
                 let allow_cj_rad = pat.len() <= 5
                     && !pat.contains('?')
                     && !pat.contains('*')
-                    && (!pat.starts_with('z') || pat.starts_with("zx"));
+                    && (bcfg.is_quick5 || !pat.starts_with('z') || pat.starts_with("zx"));
                 let matched_cin = if allow_cj_rad {
                     rt.lookup_cin_table(pri_mod_id)
                         .filter(|c| c.has_key_with_prefix(&pat))
                         .or_else(|| {
-                            rt.lookup_cin_table(sec_mod_id)
+                            sec_mod_id
+                                .and_then(|id| rt.lookup_cin_table(id))
                                 .filter(|c| c.has_key_with_prefix(&pat))
                         })
                 } else {
@@ -11923,11 +12169,12 @@ aA 大小混合
         fs::create_dir_all(&user_dir).unwrap();
         let mut rt = EngineRuntime::initialize(data_dir, user_dir.clone(), "zh_HK".to_string())
             .expect("init zh_HK rt");
-        assert_eq!(rt.available_input_methods().len(), 11);
+        assert_eq!(rt.available_input_methods().len(), 12);
         assert_eq!(rt.available_input_methods()[1].identifier, "Generic-Relaxhk-cin");
         assert_eq!(rt.available_input_methods()[1].localized_name, "鬆馳耶魯");
         assert_eq!(rt.available_input_methods()[6].identifier, "BlendedMixed");
-        assert_eq!(rt.available_input_methods()[8].identifier, "HanyuPinyin");
+        assert_eq!(rt.available_input_methods()[7].identifier, "BlendedQuick5");
+        assert_eq!(rt.available_input_methods()[9].identifier, "HanyuPinyin");
 
         // 1. SmartCantonese (default Yale): continuous sentence + low-h + default-OFF fuzzy/abbrev + opt-in + OneKey `y`
         assert!(rt.set_primary_input_method("SmartCantonese"));
@@ -18278,12 +18525,13 @@ abc 乙
             .expect("init rt");
         assert_eq!(rt.primary_input_method(), "SmartCantonese");
         let ims = rt.available_input_methods();
-        assert_eq!(ims.len(), 12);
+        assert_eq!(ims.len(), 13);
         assert_eq!(ims[0].identifier, "SmartCantonese");
         assert_eq!(ims[7].identifier, "BlendedMixed");
-        assert_eq!(ims[8].identifier, "Generic-stroke5-cin");
-        assert_eq!(ims[9].identifier, "HanyuPinyin");
-        assert_eq!(ims[9].localized_name, "漢語拼音");
+        assert_eq!(ims[8].identifier, "BlendedQuick5");
+        assert_eq!(ims[9].identifier, "Generic-stroke5-cin");
+        assert_eq!(ims[10].identifier, "HanyuPinyin");
+        assert_eq!(ims[10].localized_name, "漢語拼音");
 
         assert!(rt.set_primary_input_method("HanyuPinyin"));
         let mut sess = EngineSession::new();
@@ -18473,6 +18721,166 @@ abc 乙
 
         sess.deactivate(&mut rt);
         drop(rt);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_blended_quick5_cantonese_english() {
+        let root = std::env::temp_dir().join(format!("keykey_blended_quick5_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let data_dir = root.join("data");
+        let db_dir = data_dir.join("Databases");
+        let user_dir = root.join("user");
+        fs::create_dir_all(&db_dir).unwrap();
+        fs::create_dir_all(&user_dir).unwrap();
+
+        let mut unigrams: BTreeMap<String, Vec<(String, f32, f32)>> = BTreeMap::new();
+        unigrams.insert("@C:go".to_string(), vec![("個".to_string(), -1.5, 0.0), ("哥".to_string(), -1.6, 0.0)]);
+        unigrams.insert("@E:go".to_string(), vec![("去".to_string(), -1.1, 0.0)]);
+        unigrams.insert("@E:but".to_string(), vec![("但係".to_string(), -1.1, 0.0)]);
+        unigrams.insert("@E:hand".to_string(), vec![("手".to_string(), -1.1, 0.0)]);
+        unigrams.insert("@C:ngo-mun".to_string(), vec![("我們".to_string(), -4.2, 0.0)]);
+        unigrams.insert("@P:wo-men".to_string(), vec![("我們".to_string(), -2.5, 0.0)]);
+        unigrams.insert("@C:dak-lai".to_string(), vec![("特例".to_string(), -4.0, 0.0)]);
+        unigrams.insert("@C:dak-lai-zi".to_string(), vec![("特例子".to_string(), -5.0, 0.0)]);
+        unigrams.insert("@C:hoeng-zi".to_string(), vec![("香子".to_string(), -5.0, 0.0)]);
+        unigrams.insert("@C:dung-naam-sai-bak".to_string(), vec![("東南西北".to_string(), -5.1, 0.0)]);
+        unigrams.insert("@CI:tlw".to_string(), vec![("銅鑼灣\ttung-lo-waan".to_string(), -1.8, 0.0)]);
+
+        // 11 Quick characters under `go`: 9 fill Page 1 and 2 overflow (哥 is also Cantonese `go`).
+        let q5 = CinTable::parse_str(
+            "Generic-simplex5-hk-cin",
+            "%gen_inp\n%ename Quick5HK\n%tcname 速成五代（香港）\n%selkey 123456789\n%keyname begin\na 日\nb 月\ng 土\no 人\nh 竹\nu 山\nz 重\n%keyname end\n%chardef begin\ngo 走\ngo 起\ngo 超\ngo 越\ngo 趕\ngo 趣\ngo 赴\ngo 赶\ngo 趁\ngo 哥\ngo 趙\nha 香\nha 白\nbu 貝\nhi 我\nhi 特\non 例\non 們\nnd 子\ndw 東\njj 南\nmw 西\nlp 北\nzb ，\n%chardef end\n",
+        )
+        .unwrap();
+        let cj5 = CinTable::parse_str(
+            "Generic-cj5-hk-cin",
+            "%gen_inp\n%ename cj5\n%selkey 123456789\n%keyname begin\nt 廿\nl 中\nw 田\n%keyname end\n%chardef begin\ntlw 苖\n%chardef end\n",
+        )
+        .unwrap();
+        let klm_bytes = crate::klm::build_klm_bytes(&crate::klm::KlmBuildInput {
+            version: "blended-quick5-test".to_string(),
+            unigrams,
+            bigrams: Vec::new(),
+            bpmf_fwd: BTreeMap::new(),
+            bpmf_rev: BTreeMap::new(),
+            assoc: BTreeMap::new(),
+            tc2sc_stage0: BTreeMap::new(),
+            tc2sc_stage1: BTreeMap::new(),
+            system_cins: vec![q5, cj5],
+            canned_messages_xml: String::new(),
+        })
+        .unwrap();
+        fs::write(db_dir.join("KeyKeyLexicon.klm"), klm_bytes).unwrap();
+
+        fs::write(
+            user_dir.join("com.keykeywin.KeyKey.plist"),
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>MixedQuickEnglishFirst</key><string>false</string></dict></plist>",
+        )
+        .unwrap();
+        let mut rt = EngineRuntime::initialize(data_dir, user_dir.clone(), "zh_HK".to_string()).unwrap();
+        assert!(rt.set_primary_input_method(BLENDED_QUICK5_ID));
+        let mut sess = EngineSession::new();
+        sess.activate(&mut rt);
+        fn type_keys(sess: &mut EngineSession, rt: &mut EngineRuntime, keys: &[u8]) {
+            for b in keys {
+                assert!(sess.handle_ov_key(rt, *b as u32, 0, "").handled);
+            }
+        }
+
+        // Page 1 keeps the Quick order; Page 2 leads with English/Cantonese, then the Quick overflow.
+        type_keys(&mut sess, &mut rt, b"go");
+        let p1 = sess.snapshot(&rt, false);
+        assert_eq!(p1.composing_text, "土人");
+        assert_eq!(p1.candidates, ["走", "起", "超", "越", "趕", "趣", "赴", "赶", "趁"]);
+        assert_eq!(p1.candidate_annotations[0], "go · 速");
+        let p2 = sess.handle_ov_key(&mut rt, b'=' as u32, 0, "");
+        assert_eq!(p2.candidates, ["去", "個", "哥", "趙", "go"]);
+        assert_eq!(p2.candidate_annotations[0], "go · 英譯");
+        assert_eq!(p2.candidate_annotations[3], "go · 速");
+        assert_eq!(sess.handle_ov_key(&mut rt, b'2' as u32, 0, "").committed_text, "個");
+
+        // A third key leaves Quick: English and Cantonese lead, and no Cangjie leaks in.
+        type_keys(&mut sess, &mut rt, b"but");
+        let but = sess.snapshot(&rt, false);
+        assert_eq!(but.composing_text, "but");
+        assert_eq!(but.candidates[0], "但係");
+        assert_eq!(sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "").committed_text, "但係");
+        type_keys(&mut sess, &mut rt, b"tlw");
+        let tlw = sess.snapshot(&rt, false);
+        assert_eq!(tlw.candidates[0], "銅鑼灣");
+        assert!(!tlw.candidates.iter().any(|c| c == "苖"));
+        assert_eq!(sess.handle_ov_key(&mut rt, KEY_RETURN, 0, "").committed_text, "tlw");
+
+        // Concatenated Quick codes give words: `hi` 我 + `on` 們 -> 我們; a chosen word is remembered.
+        type_keys(&mut sess, &mut rt, b"hion");
+        let hion = sess.snapshot(&rt, false);
+        assert_eq!(hion.candidates, ["我們", "特例", "hion"]);
+        assert_eq!(hion.candidate_annotations[1], "hion · 速");
+        assert_eq!(sess.handle_ov_key(&mut rt, b'2' as u32, 0, "").committed_text, "特例");
+        type_keys(&mut sess, &mut rt, b"hion");
+        assert_eq!(sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "").committed_text, "特例");
+        type_keys(&mut sess, &mut rt, b"hionnd");
+        assert_eq!(sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "").committed_text, "特例子");
+        type_keys(&mut sess, &mut rt, b"dwjjmwlp");
+        assert_eq!(sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "").committed_text, "東南西北");
+        // An exact English word keeps its translation first.
+        type_keys(&mut sess, &mut rt, b"hand");
+        assert_eq!(sess.snapshot(&rt, false).candidates, ["手", "香子", "hand"]);
+        sess.handle_ov_key(&mut rt, KEY_ESC, 0, "");
+
+        // Quick `z*` codes still give Chinese punctuation, but punctuation keys are half-width.
+        type_keys(&mut sess, &mut rt, b"zb");
+        assert_eq!(sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "").committed_text, "，");
+        type_keys(&mut sess, &mut rt, b"ha");
+        assert_eq!(
+            sess.handle_ov_key(&mut rt, b'?' as u32, MOD_SHIFT, "").committed_text,
+            "香?"
+        );
+        for (key, mods) in [(b',', 0), (b'.', 0), (b'?', MOD_SHIFT), (b'!', MOD_SHIFT), (b'(', MOD_SHIFT), (b'"', MOD_SHIFT), (b'\'', 0), (b'[', 0)] {
+            let idle = sess.handle_ov_key(&mut rt, key as u32, mods, "");
+            assert_eq!(idle.committed_text, (key as char).to_string());
+        }
+
+        // `AddSpaceAfterEnglishEnter`: a space follows English committed with Enter, only there.
+        fs::write(
+            user_dir.join("com.keykeywin.KeyKey.plist"),
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>PrimaryInputMethod</key><string>BlendedQuick5</string><key>AddSpaceAfterEnglishEnter</key><string>true</string><key>MixedQuickEnglishFirst</key><string>false</string></dict></plist>",
+        )
+        .unwrap();
+        rt.check_and_reload_config_if_needed(true, true);
+        for (keys, want) in [(&b"but"[..], "but "), (b"qqqqq", "qqqqq "), (b"a1b2", "a1b2 ")] {
+            type_keys(&mut sess, &mut rt, keys);
+            assert_eq!(sess.handle_ov_key(&mut rt, KEY_RETURN, 0, "").committed_text, want);
+        }
+        type_keys(&mut sess, &mut rt, b"hion");
+        assert_eq!(sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "").committed_text, "特例");
+
+        // Default (`MixedQuickEnglishFirst` unset): English is #1 on Space; Quick starts at 2.
+        fs::write(
+            user_dir.join("com.keykeywin.KeyKey.plist"),
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>PrimaryInputMethod</key><string>BlendedQuick5</string></dict></plist>",
+        )
+        .unwrap();
+        rt.check_and_reload_config_if_needed(true, true);
+        type_keys(&mut sess, &mut rt, b"go");
+        assert_eq!(
+            sess.snapshot(&rt, false).candidates,
+            ["go", "走", "起", "超", "越", "趕", "趣", "赴", "赶"]
+        );
+        assert_eq!(sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "").committed_text, "go");
+        for (keys, digit, want) in [(&b"h"[..], b'1', "h"), (b"ha", b'2', "香"), (b"but", b'2', "但係"), (b"dwjjmwlp", b'2', "東南西北"), (b"zb", b'2', "，")] {
+            type_keys(&mut sess, &mut rt, keys);
+            assert_eq!(sess.snapshot(&rt, false).candidate_annotations[0], "EN");
+            if digit == b'1' {
+                assert_eq!(sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "").committed_text, want);
+            } else {
+                assert_eq!(sess.handle_ov_key(&mut rt, digit as u32, 0, "").committed_text, want);
+            }
+        }
+        type_keys(&mut sess, &mut rt, b"ha");
+        assert_eq!(sess.handle_ov_key(&mut rt, b',' as u32, 0, "").committed_text, "ha,");
+
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -364,7 +364,17 @@ pub struct LexiconStore {
     tc2sc_max_chars_s0: usize,
     tc2sc_max_chars_s1: usize,
     system_cins: BTreeMap<String, LazySystemCin>,
+    phrase_index: OnceLock<Vec<PhraseRef>>,
     pub canned_messages_xml: String,
+}
+
+/// One distinct 2..=4-character CJK word in the arena, with its best log-probability.
+#[derive(Clone, Copy)]
+struct PhraseRef {
+    head: char,
+    off: u32,
+    len: u16,
+    log_prob: f32,
 }
 
 type KlmFileIdentity = (PathBuf, u32, u64, u64, u64, u64);
@@ -764,6 +774,7 @@ impl LexiconStore {
             tc2sc_max_chars_s0: max_s0,
             tc2sc_max_chars_s1: max_s1,
             system_cins,
+            phrase_index: OnceLock::new(),
             canned_messages_xml,
         })
     }
@@ -864,6 +875,81 @@ impl LexiconStore {
     fn sec_bytes(&self, id: usize) -> &[u8] {
         let s = self.sections[id];
         &self.backing.as_bytes()[s.offset..s.offset + s.byte_len]
+    }
+
+    /// Every 2..=4-character CJK word starting with `head`, with its best log-probability across
+    /// all Cantonese/Mandarin readings. The index is built on first use only.
+    pub fn phrases_with_head(&self, head: char) -> impl Iterator<Item = (&str, f32)> + '_ {
+        let index = self.phrase_index.get_or_init(|| self.build_phrase_index());
+        let start = index.partition_point(|p| p.head < head);
+        index[start..]
+            .iter()
+            .take_while(move |p| p.head == head)
+            .filter_map(|p| Some((self.get_str(p.off as usize, p.len as usize)?, p.log_prob)))
+    }
+
+    fn build_phrase_index(&self) -> Vec<PhraseRef> {
+        let is_cjk = |c: char| matches!(c, '\u{3400}'..='\u{9FFF}' | '\u{20000}'..='\u{3FFFF}');
+        let u32_at = |b: &[u8], at: usize| {
+            b.get(at..at + 4)
+                .and_then(|x| x.try_into().ok())
+                .map(u32::from_le_bytes)
+        };
+        let u16_at = |b: &[u8], at: usize| {
+            b.get(at..at + 2)
+                .and_then(|x| x.try_into().ok())
+                .map(u16::from_le_bytes)
+        };
+        let entries = self.sec_bytes(SEC_UNIGRAM_ENTRIES);
+        let mut out: Vec<PhraseRef> = Vec::new();
+        for row in self.sec_bytes(SEC_UNIGRAM_GROUPS).chunks_exact(16) {
+            let (Some(q_off), Some(q_len), Some(count), Some(first)) =
+                (u32_at(row, 0), u16_at(row, 4), u16_at(row, 6), u32_at(row, 8))
+            else {
+                continue;
+            };
+            // English glosses and New Yale alias rows are not words in their own right.
+            match self.get_str(q_off as usize, q_len as usize) {
+                Some(q) if !q.starts_with(ENGLISH_KEY_PREFIX) && !q.starts_with("@C:@ny:") => {}
+                _ => continue,
+            }
+            let from = (first as usize).saturating_mul(16);
+            let to = from.saturating_add(count as usize * 16).min(entries.len());
+            for entry in entries.get(from..to).unwrap_or_default().chunks_exact(16) {
+                let (Some(off), Some(len), Some(prob)) =
+                    (u32_at(entry, 0), u16_at(entry, 4), u32_at(entry, 8))
+                else {
+                    continue;
+                };
+                // 2..=4 CJK characters occupy 6..=16 UTF-8 bytes.
+                if !(6..=16).contains(&len) {
+                    continue;
+                }
+                let Some(word) = self.get_str(off as usize, len as usize) else {
+                    continue;
+                };
+                if !(2..=4).contains(&word.chars().count()) || !word.chars().all(is_cjk) {
+                    continue;
+                }
+                if let Some(head) = word.chars().next() {
+                    out.push(PhraseRef {
+                        head,
+                        off,
+                        len,
+                        log_prob: f32::from_bits(prob),
+                    });
+                }
+            }
+        }
+        // The arena interns strings, so equal words share one offset.
+        out.sort_unstable_by(|a, b| {
+            (a.head, a.off, a.len)
+                .cmp(&(b.head, b.off, b.len))
+                .then_with(|| b.log_prob.total_cmp(&a.log_prob))
+        });
+        out.dedup_by_key(|p| (p.off, p.len));
+        out.shrink_to_fit();
+        out
     }
 
     pub fn has_unigrams(&self, qstring: &str) -> bool {

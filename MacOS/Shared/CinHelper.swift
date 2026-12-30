@@ -293,7 +293,7 @@ public enum KeyKeyCinHelper {
     }
 
     /// Canonical built-in IM ordering matching `EngineRust::available_input_methods` and
-    /// `KeyKeyWin` `CinHelper.BuiltInOrderedModuleIds` (`v1.0.35+`, 12 built-in modules).
+    /// `KeyKeyWin` `CinHelper.BuiltInOrderedModuleIds` (13 built-in modules).
     public static let builtInOrderedModuleIds: [String] = [
         "SmartCantonese",
         "Generic-Relaxhk-cin",
@@ -303,6 +303,7 @@ public enum KeyKeyCinHelper {
         "Generic-simplex5-hk-cin",
         "Generic-cj5-hk-cin",
         "BlendedMixed",
+        "BlendedQuick5",
         "Generic-stroke5-cin",
         "HanyuPinyin",
         "SmartMandarin",

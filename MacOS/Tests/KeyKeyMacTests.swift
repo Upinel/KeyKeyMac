@@ -3545,12 +3545,12 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 fbPy.hide()
 
                 expect(defaultIm34 == "SmartCantonese"
-                       && availIds34.count == 12
+                       && availIds34.count == 13
                        && idxSt5 >= 0 && idxPy == idxSt5 + 1 && idxSm == idxPy + 1
                        && pyZhHK == "漢語拼音" && pyZhCN == "汉语拼音" && pyEn == "Hanyu Pinyin"
                        && schemesLastIsJyutping && revLastIsJyutping
                        && badgePy == "拼" && fbPyBadge == "拼",
-                       "S13n(1): SmartCantonese default, 12 built-in IMs with HanyuPinyin (漢語拼音/汉语拼音/Hanyu Pinyin, badge 拼) right after 5-Stroke and ahead of SmartMandarin, Jyutping last (ids=\(availIds34), names=[\(pyZhHK),\(pyZhCN),\(pyEn)], badge=\(fbPyBadge))")
+                       "S13n(1): SmartCantonese default, 13 built-in IMs with HanyuPinyin (漢語拼音/汉语拼音/Hanyu Pinyin, badge 拼) right after 5-Stroke and ahead of SmartMandarin, Jyutping last (ids=\(availIds34), names=[\(pyZhHK),\(pyZhCN),\(pyEn)], badge=\(fbPyBadge))")
 
                 // Negative branding & README footer guardrail
                 let repoRoot34 = URL(fileURLWithPath: #filePath)
@@ -3819,13 +3819,13 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
 
                 expect(rt36.primaryInputMethod() == "SmartCantonese"
                        && availIds36 == KeyKeyCinHelper.builtInOrderedModuleIds
-                       && availIds36.count == 12
-                       && idxCj5 >= 0 && idxMix == idxCj5 + 1 && idxSt5_36 == idxMix + 1
+                       && availIds36.count == 13
+                       && idxCj5 >= 0 && idxMix == idxCj5 + 1 && availIds36[idxMix + 1] == "BlendedQuick5" && idxSt5_36 == idxMix + 2
                        && mixZhHK == "混合輸入（倉頡＋粵語＋英譯）"
                        && mixZhCN == "混合输入（仓颉＋粤语＋英译）"
                        && mixEn == "Mixed (Cangjie + Cantonese + EN)"
                        && badgeMix == "混" && badgeMixNameOnly == "混" && fbMixBadge == "混",
-                       "S13o(1): 12 built-in IMs match KeyKeyCinHelper.builtInOrderedModuleIds with BlendedMixed (badge 混) right after Cangjie 5 and ahead of 5-Stroke (ids=\(availIds36), names=[\(mixZhHK),\(mixZhCN),\(mixEn)], badge=\(fbMixBadge))")
+                       "S13o(1): 13 built-in IMs match KeyKeyCinHelper.builtInOrderedModuleIds with BlendedMixed (badge 混) right after Cangjie 5 and ahead of 5-Stroke (ids=\(availIds36), names=[\(mixZhHK),\(mixZhCN),\(mixEn)], badge=\(fbMixBadge))")
 
                 // (2) BlendedMixed decoding (tlw, dllm, but, sometimes, forget, bread, lift, meeting + Return, CangjieGeneration=5, wildcard zero-match closure)
                 expect(rt36.setPrimaryInputMethod("BlendedMixed"), "S13o(2): Switch to BlendedMixed")
@@ -3882,6 +3882,39 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 let wildZeroSnap = typeMix("z*zzzz")
                 expect(!wildZeroSnap.candidateVisible && !s36.isCandidateVisible,
                        "S13o(2): v1.0.36 BlendedMixed wildcard zero-match closes candidate panel cleanly (visible=\(wildZeroSnap.candidateVisible))")
+
+                // (2b) BlendedQuick5: Quick 5 Page 1 parity, phrase codes (hion -> 我們), English/Cantonese on 3+ keys
+                expect(rt36.setPrimaryInputMethod("Generic-simplex5-hk-cin"), "S13o(2b): Switch to Quick 5")
+                s36.activate()
+                let quickAlone = typeMix("hi")
+                expect(rt36.setPrimaryInputMethod("BlendedQuick5"), "S13o(2b): Switch to BlendedQuick5")
+                s36.activate()
+                let hiSnap = typeMix("hi")
+                let quickParity = hiSnap.candidates == ["hi"] + quickAlone.candidates.prefix(8)
+                let hionSnap = typeMix("hion")
+                let hionCommit = s36.handleOVKey(keyCode: 50, modifiers: 0) // "2"
+                let nsewSnap = typeMix("dwjjmwlp")
+                let nsewCommit = s36.handleOVKey(keyCode: 50, modifiers: 0) // "2"
+                let qButSnap = typeMix("but")
+                let qForgetSnap = typeMix("forget")
+                let qLiftSnap = typeMix("lift")
+                let handSnap = typeMix("hand")
+                let handCommit = s36.handleOVKey(keyCode: UInt32(KK_KEY_SPACE), modifiers: 0)
+                expect(quickParity
+                       && hiSnap.candidateAnnotations.dropFirst().first == "hi · 速"
+                       && hiSnap.allCandidates.contains("我")
+                       && hionSnap.candidateAnnotations.dropFirst().first == "hion · 速"
+                       && hionCommit.committedText == "我們"
+                       && nsewCommit.committedText == "東南西北"
+                       && qButSnap.candidates.contains("但係")
+                       && qForgetSnap.candidates.contains("唔記得")
+                       && qLiftSnap.candidates.contains("𨋢")
+                       && handSnap.candidateAnnotations.dropFirst().first?.hasPrefix("hand · 英譯") == true
+                       && handCommit.committedText == "hand",
+                       "S13o(2b): BlendedQuick5 (hi=\(hiSnap.candidates) vs quick=\(quickAlone.candidates), hion=\(hionSnap.candidates) -> '\(hionCommit.committedText)', dwjjmwlp=\(nsewSnap.candidates), but=\(qButSnap.candidates), forget=\(qForgetSnap.candidates), lift=\(qLiftSnap.candidates), hand=\(handSnap.candidates))")
+                s36.clearComposition()
+                _ = rt36.setPrimaryInputMethod("BlendedMixed")
+                s36.activate()
 
                 // (3) CandidatePanel vertical full vs horizontal compact annotation formatting & layout width
                 let annVert = KeyKeyCandidatePanelController.formatCandidateAnnotation("tlw · 倉", horizontal: false)
@@ -5945,7 +5978,7 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
 
                 let rowIds36 = st36.moduleRows.map { $0.id }
                 let defaults36OK = rowIds36 == KeyKeyCinHelper.builtInOrderedModuleIds
-                    && rowIds36.count == 12
+                    && rowIds36.count == 13
                     && !st36.enableEnglishTranslation
                     && st36.blendedCangjieGeneration == "3"
                     && st36.customEnglishWordCount == 0
@@ -6013,6 +6046,8 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 // Apply / saveAll persists EnableEnglishTranslation, BlendedMixed.plist CangjieGeneration="5", and CustomEnglishTranslation.txt
                 st36.selectTab(.general)
                 st36.deferredBinding(\.enableEnglishTranslation).wrappedValue = true
+                st36.deferredBinding(\.addSpaceAfterEnglishEnter).wrappedValue = true
+                st36.deferredBinding(\.mixedQuickEnglishFirst).wrappedValue = false
                 st36.deferredBinding(\.blendedCangjieGeneration).wrappedValue = "5"
                 st36.flushPendingViewActions()
                 _ = st36.stageCustomEnglishTranslation(from: customEnSrcPath)
@@ -6023,6 +6058,8 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 let reloaded36 = PreferencesStore(userDir: v36PrefsDir, dataDir: dataDir)
                 let loadedDiskState36 = KeyKeyPlistStore.loadCustomEnglishTranslationState(userDir: v36PrefsDir)
                 let reloadedBeforeResetOK = reloaded36.enableEnglishTranslation
+                    && reloaded36.addSpaceAfterEnglishEnter
+                    && !reloaded36.mixedQuickEnglishFirst
                     && reloaded36.blendedCangjieGeneration == "5"
                     && reloaded36.customEnglishWordCount == 2
                     && reloaded36.customEnglishCandidateCount == 6
@@ -6041,6 +6078,7 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                        && stagedEnOK && cleanBeforeCancel && restoredOnCancel
                        && saved36
                        && diskGen36.getBool("EnableEnglishTranslation", defaultValue: false)
+                       && diskGen36.getBool("AddSpaceAfterEnglishEnter", defaultValue: false)
                        && diskBm36.getString("CangjieGeneration", defaultValue: "3") == "5"
                        && diskEnTxt == "lift\t𨋢,電梯,升降機\nbut\t但係,但是,然而\n"
                        && reloadedBeforeResetOK
