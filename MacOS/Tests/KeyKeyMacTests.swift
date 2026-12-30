@@ -3545,12 +3545,12 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 fbPy.hide()
 
                 expect(defaultIm34 == "SmartCantonese"
-                       && availIds34.count == 13
+                       && availIds34.count == 14
                        && idxSt5 >= 0 && idxPy == idxSt5 + 1 && idxSm == idxPy + 1
                        && pyZhHK == "漢語拼音" && pyZhCN == "汉语拼音" && pyEn == "Hanyu Pinyin"
                        && schemesLastIsJyutping && revLastIsJyutping
                        && badgePy == "拼" && fbPyBadge == "拼",
-                       "S13n(1): SmartCantonese default, 13 built-in IMs with HanyuPinyin (漢語拼音/汉语拼音/Hanyu Pinyin, badge 拼) right after 5-Stroke and ahead of SmartMandarin, Jyutping last (ids=\(availIds34), names=[\(pyZhHK),\(pyZhCN),\(pyEn)], badge=\(fbPyBadge))")
+                       "S13n(1): SmartCantonese default, 14 built-in IMs with HanyuPinyin (漢語拼音/汉语拼音/Hanyu Pinyin, badge 拼) right after 5-Stroke and ahead of SmartMandarin, Jyutping last (ids=\(availIds34), names=[\(pyZhHK),\(pyZhCN),\(pyEn)], badge=\(fbPyBadge))")
 
                 // Negative branding & README footer guardrail
                 let repoRoot34 = URL(fileURLWithPath: #filePath)
@@ -3819,13 +3819,13 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
 
                 expect(rt36.primaryInputMethod() == "SmartCantonese"
                        && availIds36 == KeyKeyCinHelper.builtInOrderedModuleIds
-                       && availIds36.count == 13
-                       && idxCj5 >= 0 && idxMix == idxCj5 + 1 && availIds36[idxMix + 1] == "BlendedQuick5" && idxSt5_36 == idxMix + 2
+                       && availIds36.count == 14
+                       && idxCj5 >= 0 && idxMix == idxCj5 + 1 && availIds36[idxMix + 1] == "BlendedQuick5" && availIds36[idxMix + 2] == "BlendedQuick5English" && idxSt5_36 == idxMix + 3
                        && mixZhHK == "混合輸入（倉頡＋粵語＋英譯）"
                        && mixZhCN == "混合输入（仓颉＋粤语＋英译）"
                        && mixEn == "Mixed (Cangjie + Cantonese + EN)"
                        && badgeMix == "混" && badgeMixNameOnly == "混" && fbMixBadge == "混",
-                       "S13o(1): 13 built-in IMs match KeyKeyCinHelper.builtInOrderedModuleIds with BlendedMixed (badge 混) right after Cangjie 5 and ahead of 5-Stroke (ids=\(availIds36), names=[\(mixZhHK),\(mixZhCN),\(mixEn)], badge=\(fbMixBadge))")
+                       "S13o(1): 14 built-in IMs match KeyKeyCinHelper.builtInOrderedModuleIds with BlendedMixed (badge 混) right after Cangjie 5 and ahead of 5-Stroke (ids=\(availIds36), names=[\(mixZhHK),\(mixZhCN),\(mixEn)], badge=\(fbMixBadge))")
 
                 // (2) BlendedMixed decoding (tlw, dllm, but, sometimes, forget, bread, lift, meeting + Return, CangjieGeneration=5, wildcard zero-match closure)
                 expect(rt36.setPrimaryInputMethod("BlendedMixed"), "S13o(2): Switch to BlendedMixed")
@@ -3917,7 +3917,7 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 s36.clearComposition()
                 let qwerty: [Character: UInt16] = [
                     "a": 0, "s": 1, "h": 4, "g": 5, "c": 8, "b": 11, "e": 14, "y": 16, "t": 17,
-                    "2": 19, "o": 31, "u": 32, "i": 34, "l": 37, ",": 43, "/": 44, "m": 46, ".": 47, " ": 49
+                    "2": 19, "o": 31, "u": 32, "i": 34, "l": 37, ",": 43, "/": 44, "n": 45, "m": 46, ".": 47, " ": 49
                 ]
                 // "_" is Shift+Space; keys KeyKey does not handle reach the app unchanged.
                 func typeMac(_ text: String) -> String {
@@ -3941,6 +3941,16 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 expect(macURL == "google.com" && macSentence == "I go to school by bus."
                        && macPunct == "我,.?" && !s36.isFullWidthMode,
                        "S13o(2c): BlendedQuick5 types whole English tokens and stays half-width (url='\(macURL)', sentence='\(macSentence)', punct='\(macPunct)', full=\(s36.isFullWidthMode))")
+
+                // (2d) BlendedQuick5English: same typing rules, no Cantonese candidates
+                expect(rt36.setPrimaryInputMethod("BlendedQuick5English"), "S13o(2d): Switch to BlendedQuick5English")
+                s36.activate()
+                let enTyped = [typeMac("google.com "), typeMac("I_ go  to  school  by  bus. "), typeMac("hi2,.?"), typeMac("hion2")]
+                let enSnaps = ["go", "tlw", "but", "hand", "hion"].map { typeMix($0) }
+                let cantoLeak = enSnaps.flatMap { $0.candidateAnnotations }.filter { $0.contains("粵") }
+                expect(enTyped == ["google.com", "I go to school by bus.", "我,.?", "我們"]
+                       && cantoLeak.isEmpty && enSnaps[2].candidates.contains("但係") && !s36.isFullWidthMode,
+                       "S13o(2d): BlendedQuick5English shares the English typing rules without Cantonese (typed=\(enTyped), canto=\(cantoLeak), but=\(enSnaps[2].candidates))")
                 s36.setFullWidthMode(false)
 
                 s36.clearComposition()
@@ -6009,7 +6019,7 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
 
                 let rowIds36 = st36.moduleRows.map { $0.id }
                 let defaults36OK = rowIds36 == KeyKeyCinHelper.builtInOrderedModuleIds
-                    && rowIds36.count == 13
+                    && rowIds36.count == 14
                     && !st36.enableEnglishTranslation
                     && st36.blendedCangjieGeneration == "3"
                     && st36.customEnglishWordCount == 0
@@ -6078,6 +6088,7 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 st36.selectTab(.general)
                 st36.deferredBinding(\.enableEnglishTranslation).wrappedValue = true
                 st36.deferredBinding(\.addSpaceAfterEnglishEnter).wrappedValue = true
+                st36.deferredBinding(\.addSpaceAfterEnglishCandidate).wrappedValue = true
                 st36.deferredBinding(\.mixedQuickEnglishFirst).wrappedValue = false
                 st36.deferredBinding(\.blendedCangjieGeneration).wrappedValue = "5"
                 st36.flushPendingViewActions()
@@ -6090,6 +6101,7 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 let loadedDiskState36 = KeyKeyPlistStore.loadCustomEnglishTranslationState(userDir: v36PrefsDir)
                 let reloadedBeforeResetOK = reloaded36.enableEnglishTranslation
                     && reloaded36.addSpaceAfterEnglishEnter
+                    && reloaded36.addSpaceAfterEnglishCandidate
                     && !reloaded36.mixedQuickEnglishFirst
                     && reloaded36.blendedCangjieGeneration == "5"
                     && reloaded36.customEnglishWordCount == 2

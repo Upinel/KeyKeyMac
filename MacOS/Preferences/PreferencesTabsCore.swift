@@ -566,9 +566,9 @@ struct CangjieSimplexTabView: View {
 
                         Toggle(
                             store.t(
-                                "按 Enter 送出英文後自動加空格（適用於兩種混合輸入）",
-                                "按 Enter 送出英文后自动加空格（适用于两种混合输入）",
-                                "Add a space after Enter commits English (both Mixed modes)"
+                                "按 Enter 送出英文後自動加空格（適用於所有混合輸入）",
+                                "按 Enter 送出英文后自动加空格（适用于所有混合输入）",
+                                "Add a space after Enter commits English (all Mixed modes)"
                             ),
                             isOn: store.deferredBinding(\.addSpaceAfterEnglishEnter)
                         )
@@ -580,6 +580,15 @@ struct CangjieSimplexTabView: View {
                                 "Mixed (Quick 5): Space commits the typed English (#1); Quick starts at 2"
                             ),
                             isOn: store.deferredBinding(\.mixedQuickEnglishFirst)
+                        )
+
+                        Toggle(
+                            store.t(
+                                "選取英文原文（空白鍵／1）後自動加空格（適用於所有混合輸入）",
+                                "选取英文原文（空格键／1）后自动加空格（适用于所有混合输入）",
+                                "Add a space after choosing the typed English with Space or its number (all Mixed modes)"
+                            ),
+                            isOn: store.deferredBinding(\.addSpaceAfterEnglishCandidate)
                         )
 
                         Text(store.t(

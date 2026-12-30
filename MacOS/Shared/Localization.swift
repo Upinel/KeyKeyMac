@@ -130,7 +130,7 @@ public enum KeyKeyLocalization {
         if id == "SmartCantonese" { return "粵" }
         if id == "Generic-Relaxhk-cin" { return "鬆" }
         if id == "Generic-NewYale-cin" { return "耶" }
-        if id == "BlendedMixed" || id == "BlendedQuick5" { return "混" }
+        if id == "BlendedMixed" || id == "BlendedQuick5" || id == "BlendedQuick5English" { return "混" }
         if id.localizedCaseInsensitiveContains("simplex") { return "速" }
         if id.localizedCaseInsensitiveContains("stroke5") { return "筆" }
         if id == "HanyuPinyin" { return "拼" }

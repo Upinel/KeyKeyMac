@@ -596,9 +596,9 @@ public final class KeyKeySession {
         alphanumericMode = value
     }
 
-    /// `BlendedQuick5` is always half-width, whatever the Full/Half toggle says.
+    /// `BlendedQuick5` and `BlendedQuick5English` are always half-width, whatever the Full/Half toggle says.
     private var locksHalfWidth: Bool {
-        return runtime.primaryInputMethod() == "BlendedQuick5"
+        return ["BlendedQuick5", "BlendedQuick5English"].contains(runtime.primaryInputMethod())
     }
 
     private var effectiveFullWidthMode: Bool {

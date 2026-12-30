@@ -27,8 +27,15 @@ pub const BLENDED_MIXED_ID: &str = "BlendedMixed";
 /// Quick 5 (HK) + Cantonese + English sibling of `BlendedMixed` (`速成五代＋粵語＋英譯`).
 pub const BLENDED_QUICK5_ID: &str = "BlendedQuick5";
 
+/// `BlendedQuick5` without the Cantonese layer (`速成五代＋英譯`); every other rule is shared.
+pub const BLENDED_QUICK5_EN_ID: &str = "BlendedQuick5English";
+
+fn is_blended_quick_im(module_id: &str) -> bool {
+    module_id == BLENDED_QUICK5_ID || module_id == BLENDED_QUICK5_EN_ID
+}
+
 fn is_blended_im(module_id: &str) -> bool {
-    module_id == BLENDED_MIXED_ID || module_id == BLENDED_QUICK5_ID
+    module_id == BLENDED_MIXED_ID || is_blended_quick_im(module_id)
 }
 pub const SIMPLIFIED_FILTER_ID: &str = "ChineseCharacterConvertor-TC2SC";
 pub const ASSOC_FILTER_ID: &str = "AssociatedPhrase";
@@ -279,6 +286,7 @@ impl Default for HanyuPinyinConfig {
 #[derive(Debug, Clone)]
 struct BlendedMixedConfig {
     is_quick5: bool,            // `BlendedQuick5`: Quick 5 (HK) replaces the Cangjie 3/5 layer
+    has_cantonese: bool,        // false only for `BlendedQuick5English`
     cangjie_generation: String, // "3" (default) or "5"
     use_encoding: String,       // "BIG5-HKSCS" (default)
     use_dynamic_frequency: bool,
@@ -291,6 +299,7 @@ impl Default for BlendedMixedConfig {
     fn default() -> Self {
         Self {
             is_quick5: false,
+            has_cantonese: true,
             cangjie_generation: "3".to_string(),
             use_encoding: "BIG5-HKSCS".to_string(),
             use_dynamic_frequency: true,
@@ -959,6 +968,14 @@ impl EngineRuntime {
                 )
                 .to_string();
             push_im(&mut list, BLENDED_QUICK5_ID, blended_quick_name);
+            let blended_quick_en_name = ui_loc
+                .pick(
+                    "混合輸入（速成五代＋英譯）",
+                    "混合输入（速成五代＋英译）",
+                    "Mixed (Quick 5 + EN)",
+                )
+                .to_string();
+            push_im(&mut list, BLENDED_QUICK5_EN_ID, blended_quick_en_name);
         }
 
         if let Some(st5_name) = self.cin_localized_name_without_decode("Generic-stroke5-cin", loc) {
@@ -1212,6 +1229,13 @@ impl EngineRuntime {
         self.loader_plist
             .root()
             .get_bool("AddSpaceAfterEnglishEnter", false)
+    }
+
+    /// Opt-in: mixed input appends one space after the typed-English (`EN`) candidate is chosen.
+    fn adds_space_after_english_candidate(&self) -> bool {
+        self.loader_plist
+            .root()
+            .get_bool("AddSpaceAfterEnglishCandidate", false)
     }
 
     pub fn has_english_translation_prefix(&self, raw_pat: &str) -> bool {
@@ -1642,7 +1666,7 @@ impl EngineRuntime {
         match module_id {
             "SmartCantonese" | "SmartMandarin" | "TraditionalMandarin" => String::new(),
             "HanyuPinyin" => self.hanyu_pinyin_config().use_encoding,
-            BLENDED_MIXED_ID | BLENDED_QUICK5_ID => self.blended_mixed_config(module_id).use_encoding,
+            BLENDED_MIXED_ID | BLENDED_QUICK5_ID | BLENDED_QUICK5_EN_ID => self.blended_mixed_config(module_id).use_encoding,
             _ => self.generic_im_config(module_id).use_encoding,
         }
     }
@@ -1651,7 +1675,7 @@ impl EngineRuntime {
         match module_id {
             "SmartCantonese" => self.smart_cantonese_config().shift_key_always_commit_uppercase,
             "HanyuPinyin" => self.hanyu_pinyin_config().shift_key_always_commit_uppercase,
-            BLENDED_MIXED_ID | BLENDED_QUICK5_ID => self.blended_mixed_config(module_id).shift_key_always_commit_uppercase,
+            BLENDED_MIXED_ID | BLENDED_QUICK5_ID | BLENDED_QUICK5_EN_ID => self.blended_mixed_config(module_id).shift_key_always_commit_uppercase,
             "SmartMandarin" => self.smart_mandarin_config().shift_key_always_commit_uppercase,
             "TraditionalMandarin" => false,
             _ => self.generic_im_config(module_id).shift_key_always_commit_uppercase,
@@ -1800,7 +1824,8 @@ impl EngineRuntime {
 
     fn blended_mixed_config(&self, module_id: &str) -> BlendedMixedConfig {
         let mut cfg = BlendedMixedConfig {
-            is_quick5: module_id == BLENDED_QUICK5_ID,
+            is_quick5: is_blended_quick_im(module_id),
+            has_cantonese: module_id != BLENDED_QUICK5_EN_ID,
             ..BlendedMixedConfig::default()
         };
         if let Some(root) = self.module_plist_root(module_id) {
@@ -3262,7 +3287,7 @@ impl EngineSession {
         }
         // English-first typing keeps `google.com`, `don't` and `e-mail` in one token
         // (`-` still pages back once the user has left Page 1).
-        if self.active_im == BLENDED_QUICK5_ID
+        if is_blended_quick_im(&self.active_im)
             && rt.is_mixed_quick_english_first()
             && (matches!(ch, '.' | '\'') || (ch == '-' && self.cand_page == 0))
         {
@@ -3498,6 +3523,27 @@ impl EngineSession {
             self.finalize_commit(rt, &format!("{raw} "));
         } else {
             self.finalize_commit(rt, raw);
+        }
+    }
+
+    /// Commits the highlighted mixed candidate ahead of a punctuation mark. Typed English gets no
+    /// automatic space here (`hello,` rather than `hello ,`).
+    fn commit_blended_before_punctuation(&mut self, rt: &mut EngineRuntime) {
+        let global = self.cand_page * self.per_page() + self.cand_highlight;
+        let english = match &self.candidates {
+            CandidateState::Blended { items, .. } => items
+                .get(global)
+                .filter(|it| it.annotation == "EN")
+                .map(|it| it.text.clone()),
+            _ => None,
+        };
+        if let Some(text) = english {
+            self.clear_generic_keys();
+            self.english_fallback_keys.clear();
+            self.close_candidates();
+            self.finalize_commit(rt, &text);
+        } else {
+            let _ = self.apply_candidate_index(rt, global);
         }
     }
 
@@ -3864,7 +3910,15 @@ impl EngineSession {
                     }
                     self.clear_generic_keys();
                     self.english_fallback_keys.clear();
-                    self.finalize_commit(rt, &cand.text);
+                    if is_blended_im(&self.active_im)
+                        && cand.annotation == "EN"
+                        && cand.text.bytes().any(|b| b.is_ascii_alphabetic())
+                        && rt.adds_space_after_english_candidate()
+                    {
+                        self.finalize_commit(rt, &format!("{} ", cand.text));
+                    } else {
+                        self.finalize_commit(rt, &cand.text);
+                    }
                     true
                 } else {
                     false
@@ -4100,7 +4154,7 @@ impl EngineSession {
             "HanyuPinyin" => self.test_hanyu_pinyin_key(rt, key_code, ov_modifiers),
             "SmartMandarin" => self.test_smart_mandarin_key(rt, key_code, ov_modifiers),
             "TraditionalMandarin" => self.test_traditional_mandarin_key(rt, key_code, ov_modifiers),
-            BLENDED_MIXED_ID | BLENDED_QUICK5_ID => self.test_blended_mixed_key(rt, key_code, ov_modifiers),
+            BLENDED_MIXED_ID | BLENDED_QUICK5_ID | BLENDED_QUICK5_EN_ID => self.test_blended_mixed_key(rt, key_code, ov_modifiers),
             _ => self.test_generic_cin_key(rt, &active, key_code, ov_modifiers),
         }
     }
@@ -4689,7 +4743,7 @@ impl EngineSession {
             "TraditionalMandarin" => {
                 self.handle_traditional_mandarin_key(rt, key_code, ov_modifiers)
             }
-            BLENDED_MIXED_ID | BLENDED_QUICK5_ID => self.handle_blended_mixed_key(rt, key_code, ov_modifiers),
+            BLENDED_MIXED_ID | BLENDED_QUICK5_ID | BLENDED_QUICK5_EN_ID => self.handle_blended_mixed_key(rt, key_code, ov_modifiers),
             _ => self.handle_generic_cin_key(rt, &active, key_code, ov_modifiers),
         };
         let handled = handled || !self.committed.is_empty();
@@ -6090,8 +6144,7 @@ impl EngineSession {
                         if let Some(punct) = Self::blended_punctuation_for_key(rt, &cfg, raw_ch)
                         {
                             let start_len = self.committed.len();
-                            let global = self.cand_page * self.per_page() + self.cand_highlight;
-                            let _ = self.apply_candidate_index(rt, global);
+                            self.commit_blended_before_punctuation(rt);
                             self.close_candidates();
                             self.finalize_commit(rt, &punct);
                             if self.committed.len() > start_len {
@@ -9608,7 +9661,7 @@ impl EngineSession {
             let mut canto_scored: Vec<(f32, String, String)> = Vec::new();
             let mut is_canto_syllable = false;
             // 2a. Single-syllable readings in active scheme (NewYale default / Yale / SidneyLau / EduHK / Jyutping).
-            if pat.len() <= 8 {
+            if bcfg.has_cantonese && pat.len() <= 8 {
                 let parsed = cantonese::parse_cantonese_syllable(canto_scheme, &pat);
                 let mut seen_jp: HashSet<String> = HashSet::new();
                 for syl in parsed {
@@ -9630,7 +9683,7 @@ impl EngineSession {
             }
             // 2b. `@CI:` Cantonese phrase initial acronyms via canonical SSOT onset encoder
             // (`tlw` -> `銅鑼灣`, `szl` -> `寫字樓`, `djs` -> `大嶼山`, `jlc` -> `遊樂場`).
-            if pat.len() >= 2 && pat.len() <= 10 {
+            if bcfg.has_cantonese && pat.len() >= 2 && pat.len() <= 10 {
                 for (word, sc) in cantonese::lookup_cantonese_acronym_phrases(
                     canto_scheme,
                     canto_cfg.fuzzy_lazy_sounds,
@@ -10201,8 +10254,7 @@ impl EngineSession {
             }
             let start_len = self.committed.len();
             if self.candidates.is_visible() {
-                let global = self.cand_page * self.per_page() + self.cand_highlight;
-                let _ = self.apply_candidate_index(rt, global);
+                self.commit_blended_before_punctuation(rt);
             } else {
                 let raw: String = self.generic_raw_keys.iter().collect();
                 self.clear_generic_keys();
@@ -12182,12 +12234,13 @@ aA 大小混合
         fs::create_dir_all(&user_dir).unwrap();
         let mut rt = EngineRuntime::initialize(data_dir, user_dir.clone(), "zh_HK".to_string())
             .expect("init zh_HK rt");
-        assert_eq!(rt.available_input_methods().len(), 12);
+        assert_eq!(rt.available_input_methods().len(), 13);
         assert_eq!(rt.available_input_methods()[1].identifier, "Generic-Relaxhk-cin");
         assert_eq!(rt.available_input_methods()[1].localized_name, "鬆馳耶魯");
         assert_eq!(rt.available_input_methods()[6].identifier, "BlendedMixed");
         assert_eq!(rt.available_input_methods()[7].identifier, "BlendedQuick5");
-        assert_eq!(rt.available_input_methods()[9].identifier, "HanyuPinyin");
+        assert_eq!(rt.available_input_methods()[8].identifier, "BlendedQuick5English");
+        assert_eq!(rt.available_input_methods()[10].identifier, "HanyuPinyin");
 
         // 1. SmartCantonese (default Yale): continuous sentence + low-h + default-OFF fuzzy/abbrev + opt-in + OneKey `y`
         assert!(rt.set_primary_input_method("SmartCantonese"));
@@ -18538,13 +18591,14 @@ abc 乙
             .expect("init rt");
         assert_eq!(rt.primary_input_method(), "SmartCantonese");
         let ims = rt.available_input_methods();
-        assert_eq!(ims.len(), 13);
+        assert_eq!(ims.len(), 14);
         assert_eq!(ims[0].identifier, "SmartCantonese");
         assert_eq!(ims[7].identifier, "BlendedMixed");
         assert_eq!(ims[8].identifier, "BlendedQuick5");
-        assert_eq!(ims[9].identifier, "Generic-stroke5-cin");
-        assert_eq!(ims[10].identifier, "HanyuPinyin");
-        assert_eq!(ims[10].localized_name, "漢語拼音");
+        assert_eq!(ims[9].identifier, "BlendedQuick5English");
+        assert_eq!(ims[10].identifier, "Generic-stroke5-cin");
+        assert_eq!(ims[11].identifier, "HanyuPinyin");
+        assert_eq!(ims[11].localized_name, "漢語拼音");
 
         assert!(rt.set_primary_input_method("HanyuPinyin"));
         let mut sess = EngineSession::new();
@@ -18914,6 +18968,53 @@ abc 乙
             }
             assert_eq!(out, want);
         }
+        // `AddSpaceAfterEnglishCandidate`: one Space confirms and adds the space; punctuation,
+        // Quick characters and Enter are unaffected.
+        fs::write(
+            user_dir.join("com.keykeywin.KeyKey.plist"),
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>PrimaryInputMethod</key><string>BlendedQuick5</string><key>AddSpaceAfterEnglishCandidate</key><string>true</string></dict></plist>",
+        )
+        .unwrap();
+        rt.check_and_reload_config_if_needed(true, true);
+        for (typed, want) in [
+            ("I go to school by bus. ", "I go to school by bus. "),
+            ("google.com ", "google.com "),
+            ("go1", "go "),
+            ("ha2", "香"),
+            ("but,", "but,"),
+            ("but\r", "but"),
+        ] {
+            let mut out = String::new();
+            for c in typed.chars() {
+                let mods = if c.is_ascii_uppercase() { MOD_SHIFT } else { 0 };
+                let st = sess.handle_ov_key(&mut rt, c.to_ascii_lowercase() as u32, mods, "");
+                out.push_str(&st.committed_text);
+                assert!(st.handled);
+            }
+            assert_eq!(out, want);
+        }
+
+        // `BlendedQuick5English`: same typing rules and settings, without any Cantonese candidate.
+        assert!(rt.set_primary_input_method(BLENDED_QUICK5_EN_ID));
+        type_keys(&mut sess, &mut rt, b"go");
+        let en1 = sess.snapshot(&rt, false);
+        assert_eq!(en1.candidates, ["go", "走", "起", "超", "越", "趕", "趣", "赴", "赶"]);
+        let en2 = sess.handle_ov_key(&mut rt, b'=' as u32, 0, "");
+        // `哥` stays because it is also a Quick `go` character; Cantonese-only `個` is gone.
+        assert_eq!(en2.candidates, ["去", "趁", "哥", "趙"]);
+        assert!(!en2.candidate_annotations.iter().any(|a| a.contains('粵')));
+        sess.handle_ov_key(&mut rt, KEY_ESC, 0, "");
+        type_keys(&mut sess, &mut rt, b"tlw");
+        assert_eq!(sess.snapshot(&rt, false).candidates, ["tlw"]);
+        sess.handle_ov_key(&mut rt, KEY_ESC, 0, "");
+        type_keys(&mut sess, &mut rt, b"dwjjmwlp");
+        assert_eq!(sess.handle_ov_key(&mut rt, b'2' as u32, 0, "").committed_text, "東南西北");
+        type_keys(&mut sess, &mut rt, b"but");
+        assert_eq!(sess.handle_ov_key(&mut rt, b'2' as u32, 0, "").committed_text, "但係");
+        type_keys(&mut sess, &mut rt, b"go.com");
+        assert_eq!(sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "").committed_text, "go.com ");
+        type_keys(&mut sess, &mut rt, b"but");
+        assert_eq!(sess.handle_ov_key(&mut rt, b',' as u32, 0, "").committed_text, "but,");
 
         let _ = fs::remove_dir_all(&root);
     }

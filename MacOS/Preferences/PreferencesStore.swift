@@ -55,6 +55,7 @@ public final class PreferencesStore: ObservableObject {
     @Published public var customAssocErrorMessage: String = ""
     @Published public var enableEnglishTranslation: Bool = false
     @Published public var addSpaceAfterEnglishEnter: Bool = false
+    @Published public var addSpaceAfterEnglishCandidate: Bool = false
     @Published public var mixedQuickEnglishFirst: Bool = true
     @Published public var customEnglishText: String = ""
     @Published public var customEnglishWordCount: Int = 0
@@ -398,6 +399,11 @@ public final class PreferencesStore: ObservableObject {
                     displayName: t("混合輸入（速成五代＋粵語＋英譯）", "混合输入（速成五代＋粤语＋英译）", "Mixed (Quick 5 + Cantonese + EN)"),
                     enabled: !suppressed.contains("blendedquick5")
                 ))
+                rows.append(PreferencesModuleRow(
+                    id: "BlendedQuick5English",
+                    displayName: t("混合輸入（速成五代＋英譯）", "混合输入（速成五代＋英译）", "Mixed (Quick 5 + EN)"),
+                    enabled: !suppressed.contains("blendedquick5english")
+                ))
             }
         }
         rows.append(PreferencesModuleRow(id: "HanyuPinyin", displayName: t("漢語拼音", "汉语拼音", "Hanyu Pinyin"), enabled: !suppressed.contains("hanyupinyin")))
@@ -442,6 +448,7 @@ public final class PreferencesStore: ObservableObject {
 
         enableEnglishTranslation = generalDoc.getBool("EnableEnglishTranslation", defaultValue: false)
         addSpaceAfterEnglishEnter = generalDoc.getBool("AddSpaceAfterEnglishEnter", defaultValue: false)
+        addSpaceAfterEnglishCandidate = generalDoc.getBool("AddSpaceAfterEnglishCandidate", defaultValue: false)
         mixedQuickEnglishFirst = generalDoc.getBool("MixedQuickEnglishFirst", defaultValue: true)
         let customEnState = KeyKeyPlistStore.loadCustomEnglishTranslationState(userDir: userDir)
         customEnglishText = customEnState.normalizedUtf8
@@ -771,6 +778,7 @@ public final class PreferencesStore: ObservableObject {
         generalDoc.setString("RepeatLastCommitTextKey", repeatLastCommitTextKey)
         generalDoc.setBool("EnableEnglishTranslation", enableEnglishTranslation)
         generalDoc.setBool("AddSpaceAfterEnglishEnter", addSpaceAfterEnglishEnter)
+        generalDoc.setBool("AddSpaceAfterEnglishCandidate", addSpaceAfterEnglishCandidate)
         generalDoc.setBool("MixedQuickEnglishFirst", mixedQuickEnglishFirst)
         let normBlendedGen = (blendedCangjieGeneration.trimmingCharacters(in: .whitespacesAndNewlines) == "5") ? "5" : "3"
         blendedCangjieGeneration = normBlendedGen
