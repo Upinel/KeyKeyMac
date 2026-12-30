@@ -11,7 +11,7 @@
     <tr>
       <td align="center">
         🖥️🐧 <strong>跨平台 KeyKey 家族三端同步！</strong> 需要 Windows 或 Linux 版本？立即前往 <strong><a href="https://github.com/keithligh/KeyKeyWin">KeyKey for Windows 11 (<code>KeyKeyWin</code>) →</a></strong> &nbsp;|&nbsp; <strong><a href="https://github.com/keithligh/KeyKeyLinux">KeyKey for Ubuntu (<code>KeyKeyLinux</code>) →</a></strong><br />
-        <sub>macOS、Windows 11 與 Ubuntu Linux 共用同一套純 Rust 核心、13 種輸入法、<code>.plist</code> 設定與個人詞庫 &nbsp;·&nbsp; 預設配搭 <a href="https://github.com/keithligh/NewYale"><strong>新耶魯 (NewYale)</strong></a> 粵語方案</sub>
+        <sub>macOS、Windows 11 與 Ubuntu Linux 共用同一套純 Rust 核心、12 種輸入法、<code>.plist</code> 設定與個人詞庫 &nbsp;·&nbsp; 預設配搭 <a href="https://github.com/keithligh/NewYale"><strong>新耶魯 (NewYale)</strong></a> 粵語方案</sub>
       </td>
     </tr>
   </table>

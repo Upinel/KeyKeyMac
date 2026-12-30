@@ -174,7 +174,7 @@ Every screenshot below is captured directly from KeyKeyMac's production **AppKit
 
 ## Input Methods and Everyday Shortcuts
 
-### 12 Built-In Input Methods + Unlimited Custom `.cin` Tables
+### 13 Built-In Input Methods + Unlimited Custom `.cin` Tables
 
 | Input Method | Badge | Highlights & Key Capabilities |
 | :--- | :---: | :--- |
@@ -186,6 +186,7 @@ Every screenshot below is captured directly from KeyKeyMac's production **AppKit
 | **Quick 5 HK (`速成五代（香港）`)** | `速` | Authentic Hong Kong 5th-gen Quick with recent-frequency ranking, classic `z*` punctuation priority, HK standard glyphs, and HKSCS coverage. |
 | **Cangjie 5 HK (`倉頡五代（香港）`)** | `倉` | Hong Kong Cangjie 5 preserving HK glyph shapes (`裏`, `着`, `羣`, `啓`, `邨`, `滙`, `恒`, `麪`) and paired `<head>*<tail>` wildcards. |
 | **Mixed (`BlendedMixed`)** | `混` | Simultaneous CJ3 + HK CJ5 dual-code Cangjie (configurable priority with `(+radical)` hints), continuous Cantonese (following your Smart Cantonese scheme), English-to-Cantonese/Traditional translation (`igp`/`iogp → 應`, `tlw → 苖 / 銅鑼灣`, `but → 但係`, `forget → 唔記得`, `lift → 𨋢`), and seamless URL/email/number typing with source tags (`倉` / `粵` / `英譯` / `EN`) and raw-English commit on `Enter`; global English translation and custom `CustomEnglishTranslation.txt` can also be enabled across all Latin-key IMEs in **Preferences → General**. |
+| **Mixed Quick 5 (`BlendedQuick5`)** | `混` | Quick 5 HK + Cantonese + English translation. By default Space commits the typed English (`#1`) and Quick candidates start at `2` (can be turned off). Quick characters keep their usual order on Page 1, followed by English and Cantonese. Concatenated Quick codes give 2–4 character words (`hion → 我們`, `dwjjmwlp → 東南西北`). Punctuation keys are always half-width (`?` and `*` are not wildcards), and an optional setting adds a space after `Enter` commits English. |
 | **5-Stroke (`五筆畫`)** | `筆` | Supports standard `hspnz`, HK Cantonese `wsadz`, and macOS / G6 right-hand `jklui` (`o` = `*` wildcard) simultaneously, plus opt-in G6/T5 **`uiojkl`** (`l` = `*`) and **G6 one-handed Numpad mode** (`78945 = 一丨丿丶乛`, `6 = *`, `.` delete/unlock, `0` lock for `1–9`, `+ / -` page) at the top of **Preferences → Generic → 5-Stroke**. |
 | **Hanyu Pinyin (`漢語拼音`)** | `拼` | Orthodox Traditional Chinese Putonghua Hanyu Pinyin aligned with Hong Kong education standards (`全拼` single characters and 2–4 syllable vocabulary, strict `ü → v`, `'` divider, `kTGHZ2013` Putonghua readings + `kHKGlyph` HK forms, `Tab` tone cycling, opt-in `1–5` numeric tone-drill mode, Reverse Lookup, and User Phrase Editor support). |
 | **Smart Phonetic (`好打注音`)** | `注` | Continuous Traditional Chinese Bopomofo Viterbi engine backed by 2026 McBopomofo + OpenFormosa corpus, with `BopomofoCorrection`. |
