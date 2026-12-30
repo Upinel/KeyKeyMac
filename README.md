@@ -25,7 +25,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/keithligh/KeyKeyMac/releases/latest"><img src="docs/assets/badge-release.svg" alt="最新版本 v1.1.3" height="24" /></a>
+    <a href="https://github.com/Upinel/KeyKeyMac/releases/latest"><img src="docs/assets/badge-release.svg" alt="最新版本 v1.1.3.1" height="24" /></a>
     <a href="https://github.com/keithligh/KeyKeyMac"><img src="docs/assets/badge-star-zh.svg" alt="GitHub: 按 Star 支持專案" height="24" /></a>
     <a href="#下載及安裝"><img src="docs/assets/badge-platform.svg" alt="macOS 13+: Apple Silicon 與 Intel" height="24" /></a>
     <a href="#內建輸入法與常用快捷鍵"><img src="docs/assets/badge-hk.svg" alt="內建輸入法：粵、鬆、耶、速、倉、混、筆、拼、注、.cin" height="24" /></a>
@@ -94,22 +94,24 @@ KeyKeyMac 繼續堅持以 **智慧粵語（新耶魯 `NewYale`）** 作為預設
 > [!TIP]
 > **同時使用 Windows 11 或 Ubuntu Linux？** KeyKey 家族三端均提供原生正式版：**[前往下載 KeyKey for Windows 11（`keithligh/KeyKeyWin`）→](https://github.com/keithligh/KeyKeyWin)** &nbsp;|&nbsp; **[前往下載 KeyKey for Ubuntu（`keithligh/KeyKeyLinux`）→](https://github.com/keithligh/KeyKeyLinux)**（設定 `.plist` 與 SQLite 個人詞庫於 macOS、Windows 與 Ubuntu Linux 之間完全互通）。
 
+> **此為 [Upinel](https://github.com/Upinel/KeyKeyMac) 的分支版本**，在 [keithligh/KeyKeyMac](https://github.com/keithligh/KeyKeyMac) v1.1.3 之上加入兩種速成五代混合輸入。下載及「檢查更新」均使用本分支的版本。
+
 **macOS 13 Ventura 或更新版本（通用版本：Apple Silicon `arm64` 及 Intel `x86_64`）：**
 
 | 安裝檔案 | 說明 |
 | :--- | :--- |
-| **[`KeyKeyMac-1.1.3.pkg`](https://github.com/keithligh/KeyKeyMac/releases/download/v1.1.3/KeyKeyMac-1.1.3.pkg)** | **推薦：** macOS 原生安裝程式（安裝至 `~/Library/Input Methods/KeyKey.app` 並自動註冊至 macOS 輸入來源） |
-| [`KeyKeyMac-1.1.3-Universal.dmg`](https://github.com/keithligh/KeyKeyMac/releases/download/v1.1.3/KeyKeyMac-1.1.3-Universal.dmg) | 通用磁碟映像檔（內附 `KeyKeyMac-1.1.3.pkg`、`Uninstall KeyKeyMac.command` 解除安裝腳本與授權文件） |
-| [所有版本（`v1.1.3`）](https://github.com/keithligh/KeyKeyMac/releases/latest) | 版本更新紀錄與 [`SHA256SUMS.txt`](https://github.com/keithligh/KeyKeyMac/releases/download/v1.1.3/SHA256SUMS.txt)（SHA-256 校驗值） |
+| **[`KeyKeyMac-1.1.3.1.pkg`](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.1/KeyKeyMac-1.1.3.1.pkg)** | **推薦：** macOS 原生安裝程式（安裝至 `~/Library/Input Methods/KeyKey.app` 並自動註冊至 macOS 輸入來源） |
+| [`KeyKeyMac-1.1.3.1-Universal.dmg`](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.1/KeyKeyMac-1.1.3.1-Universal.dmg) | 通用磁碟映像檔（內附 `KeyKeyMac-1.1.3.1.pkg`、`Uninstall KeyKeyMac.command` 解除安裝腳本與授權文件） |
+| [所有版本（`v1.1.3.1`）](https://github.com/Upinel/KeyKeyMac/releases/latest) | 版本更新紀錄與 [`SHA256SUMS.txt`](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.1/SHA256SUMS.txt)（SHA-256 校驗值） |
 
 ### 3 步完成 macOS 安裝
 
-1. **下載並執行 `KeyKeyMac-1.1.3.pkg`**（或開啟 `KeyKeyMac-1.1.3-Universal.dmg` 後雙擊 `KeyKeyMac-1.1.3.pkg`）。
+1. **下載並執行 `KeyKeyMac-1.1.3.1.pkg`**（或開啟 `KeyKeyMac-1.1.3.1-Universal.dmg` 後雙擊 `KeyKeyMac-1.1.3.1.pkg`）。
    > **macOS Gatekeeper 提示（未經付費 Apple Developer ID 公證之開源版本）：** 若系統顯示「無法驗證開發者」或「Apple 無法檢查是否包含惡意軟體」，只需：
-   > - **按右鍵（或按住 Control 點按）** `KeyKeyMac-1.1.3.pkg` → 選擇「**打開**」，或前往「**系統設定 → 隱私權與安全性**」點按「**強制打開**」；或
+   > - **按右鍵（或按住 Control 點按）** `KeyKeyMac-1.1.3.1.pkg` → 選擇「**打開**」，或前往「**系統設定 → 隱私權與安全性**」點按「**強制打開**」；或
    > - 於核對 `SHA256SUMS.txt` 後，在終端機移除瀏覽器下載隔離屬性：
    >   ```bash
-   >   xattr -dr com.apple.quarantine ~/Downloads/KeyKeyMac-1.1.3*
+   >   xattr -dr com.apple.quarantine ~/Downloads/KeyKeyMac-1.1.3.1*
    >   ```
 2. **依安裝精靈完成安裝：** 會將 `KeyKey.app` 安裝至 `~/Library/Input Methods/KeyKey.app`（並自動清理舊版 `/Library/Input Methods/KeyKey.app`）且自動註冊 **KeyKey** 輸入來源。
 3. **切換至 KeyKey：** 按 **`⌃Space`**（`Control + Space`）或地球儀鍵（`🌐`）。若選單列未即時顯示 **KeyKey**，請前往「**系統設定 → 鍵盤 → 文字輸入 → 輸入來源 → 編輯… → `+` → 繁體中文 → KeyKey**」手動勾選，或登出再登入一次。
@@ -214,7 +216,7 @@ KeyKeyMac 繼續堅持以 **智慧粵語（新耶魯 `NewYale`）** 作為預設
 
 ## 為何選擇 KeyKeyMac
 
-| 比較項目 | 2009 舊版 macOS KeyKey | KeyKeyMac（`v1.1.3`，2026） |
+| 比較項目 | 2009 舊版 macOS KeyKey | KeyKeyMac（`v1.1.3.1`，2026） |
 | :--- | :--- | :--- |
 | **系統架構** | 舊式 32 位元 Intel / Objective-C++ | **原生通用執行檔（Apple Silicon `arm64` + Intel `x86_64`）** `InputMethodKit` + 零套件純 Rust 核心 |
 | **詞庫記憶體** | 每鍵查詢 SQLite | **`KKLM2026`（`KeyKeyLexicon.klm`，約 `45.3 MiB`）** 零拷貝 POSIX `mmap(PROT_READ, MAP_SHARED)` 與 FNV-1a 校驗 |
@@ -272,7 +274,7 @@ APPLE_NOTARY_PROFILE="keykey-notary-profile" \
 
 <p align="center">
   <a href="https://github.com/keithligh/KeyKeyMac"><img src="docs/assets/badge-star-zh.svg" alt="GitHub: 按 Star 支持專案" height="24" /></a>&nbsp;
-  <a href="https://github.com/keithligh/KeyKeyMac/releases"><img src="docs/assets/badge-watch-zh.svg" alt="版本通知: Watch 新版本" height="24" /></a>&nbsp;
+  <a href="https://github.com/Upinel/KeyKeyMac/releases"><img src="docs/assets/badge-watch-zh.svg" alt="版本通知: Watch 新版本" height="24" /></a>&nbsp;
   <a href="#初心與理念"><img src="docs/assets/badge-community-zh.svg" alt="文化傳承: 守護粵語 我手寫我口" height="24" /></a>
 </p>
 

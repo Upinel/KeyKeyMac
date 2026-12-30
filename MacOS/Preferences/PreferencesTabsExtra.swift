@@ -572,9 +572,9 @@ struct AboutTabView: View {
                         }
                         Link(
                             store.t(
-                                "GitHub 專案首頁與最新版本 (github.com/keithligh/KeyKeyMac/releases)",
-                                "GitHub 项目主页与最新版本 (github.com/keithligh/KeyKeyMac/releases)",
-                                "GitHub Project & Latest Releases (github.com/keithligh/KeyKeyMac/releases)"
+                                "GitHub 專案首頁與最新版本 (github.com/Upinel/KeyKeyMac/releases)",
+                                "GitHub 项目主页与最新版本 (github.com/Upinel/KeyKeyMac/releases)",
+                                "GitHub Project & Latest Releases (github.com/Upinel/KeyKeyMac/releases)"
                             ),
                             destination: URL(string: KeyKeyLocalization.githubReleasesPageURL)!
                         )

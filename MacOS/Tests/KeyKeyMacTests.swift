@@ -1795,10 +1795,10 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
             if let plistData = try? Data(contentsOf: plistURL),
                let plistObj = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any] {
                 expect((plistObj["CFBundleDevelopmentRegion"] as? String) == "en", "S12: KeyKey.app Info.plist sets CFBundleDevelopmentRegion = en (OpenVanilla 1.8.7)")
-                expect((plistObj["CFBundleShortVersionString"] as? String) == "1.1.3", "S12: KeyKey.app Info.plist sets CFBundleShortVersionString = 1.1.3")
+                expect((plistObj["CFBundleShortVersionString"] as? String) == "1.1.3.1", "S12: KeyKey.app Info.plist sets CFBundleShortVersionString = 1.1.3.1")
                 expect((plistObj["CFBundleSignature"] as? String) == "KEYK", "S12: KeyKey.app Info.plist sets CFBundleSignature = KEYK")
-                expect((plistObj["CFBundleVersion"] as? String) == "1.1.3", "S12: KeyKey.app Info.plist sets CFBundleVersion = 1.1.3")
-                expect(KeyKeyLocalization.appVersion == "1.1.3" && KeyKeyUpdateChecker.compareSemVer("1.1.2", "1.1.3") == .orderedAscending, "S12: KeyKeyLocalization.appVersion == 1.1.3 and 3-part SemVer compares 1.1.2 < 1.1.3")
+                expect((plistObj["CFBundleVersion"] as? String) == "1.1.3.1", "S12: KeyKey.app Info.plist sets CFBundleVersion = 1.1.3.1")
+                expect(KeyKeyLocalization.appVersion == "1.1.3.1" && KeyKeyUpdateChecker.compareSemVer("1.1.3", "1.1.3.1") == .orderedAscending && KeyKeyUpdateChecker.compareSemVer("1.1.3.1", "1.1.4") == .orderedAscending, "S12: KeyKeyLocalization.appVersion == 1.1.3.1 and versions compare 1.1.3 < 1.1.3.1 < 1.1.4")
                 expect((plistObj["InputMethodConnectionName"] as? String) == "KeyKey_1_Connection", "S12: KeyKey.app Info.plist keeps InputMethodConnectionName for macOS 13-15 legacy IMKServer compatibility")
                 expect((plistObj["LSApplicationCategoryType"] as? String) == "public.app-category.utilities", "S12: KeyKey.app Info.plist sets LSApplicationCategoryType")
                 expect((plistObj["LSHasLocalizedDisplayName"] as? Bool) == true, "S12: KeyKey.app Info.plist sets LSHasLocalizedDisplayName = true")
