@@ -37,7 +37,8 @@ Keith Sir 本身係做**倉頡＋粵語＋英譯中**連打，中文行先，打
 | 想打 | 按鍵 | 結果 |
 | :--- | :--- | :--- |
 | 英文 | `hello` `␣` | `hello`（自動補空格） |
-| 網址 | `google.com` `␣` | `google.com`（自動補空格） |
+| 網址 | `google.com` `Enter` | `google.com`（無空格） |
+| 在瀏覽器網址列開啟網站 | `google.com` `Enter` `Enter` | 第一下送出 `google.com`，第二下前往網站 |
 | 速成單字 | `ha` `2` | 香 |
 | 速成連打出詞 | `hion` `2` | 我們 |
 | 四字詞 | `dwjjmwlp` `2` | 東南西北 |

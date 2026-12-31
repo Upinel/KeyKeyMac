@@ -37,7 +37,8 @@ These are the defaults in **Mixed (Quick 5 + EN)**. `␣` is the Space bar:
 | To type | Keys | Result |
 | :--- | :--- | :--- |
 | English | `hello` `␣` | `hello` (space added) |
-| A web address | `google.com` `␣` | `google.com` (space added) |
+| A web address | `google.com` `Enter` | `google.com` (no space) |
+| Open a site from the browser address bar | `google.com` `Enter` `Enter` | The first commits `google.com`, the second opens the site |
 | A Quick character | `ha` `2` | 香 |
 | A word from joined Quick codes | `hion` `2` | 我們 |
 | A four-character word | `dwjjmwlp` `2` | 東南西北 |
