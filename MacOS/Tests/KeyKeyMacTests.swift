@@ -3910,7 +3910,7 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                        && qForgetSnap.candidates.contains("唔記得")
                        && qLiftSnap.candidates.contains("𨋢")
                        && handSnap.candidateAnnotations.dropFirst().first?.hasPrefix("hand · 英譯") == true
-                       && handCommit.committedText == "hand",
+                       && handCommit.committedText == "hand ",
                        "S13o(2b): BlendedQuick5 (hi=\(hiSnap.candidates) vs quick=\(quickAlone.candidates), hion=\(hionSnap.candidates) -> '\(hionCommit.committedText)', dwjjmwlp=\(nsewSnap.candidates), but=\(qButSnap.candidates), forget=\(qForgetSnap.candidates), lift=\(qLiftSnap.candidates), hand=\(handSnap.candidates))")
 
                 // (2c) Real macOS key events: whole English tokens, and half-width even in Full-Width mode
@@ -3936,19 +3936,19 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 }
                 s36.setFullWidthMode(true)
                 let macURL = typeMac("google.com ")
-                let macSentence = typeMac("I_ go  to  school  by  bus. ")
+                let macSentence = typeMac("I_go to school by bus. ")
                 let macPunct = typeMac("hi2,.?")
-                expect(macURL == "google.com" && macSentence == "I go to school by bus."
+                expect(macURL == "google.com " && macSentence == "I go to school by bus. "
                        && macPunct == "我,.?" && !s36.isFullWidthMode,
                        "S13o(2c): BlendedQuick5 types whole English tokens and stays half-width (url='\(macURL)', sentence='\(macSentence)', punct='\(macPunct)', full=\(s36.isFullWidthMode))")
 
                 // (2d) BlendedQuick5English: same typing rules, no Cantonese candidates
                 expect(rt36.setPrimaryInputMethod("BlendedQuick5English"), "S13o(2d): Switch to BlendedQuick5English")
                 s36.activate()
-                let enTyped = [typeMac("google.com "), typeMac("I_ go  to  school  by  bus. "), typeMac("hi2,.?"), typeMac("hion2")]
+                let enTyped = [typeMac("google.com "), typeMac("I_go to school by bus. "), typeMac("hi2,.?"), typeMac("hion2")]
                 let enSnaps = ["go", "tlw", "but", "hand", "hion"].map { typeMix($0) }
                 let cantoLeak = enSnaps.flatMap { $0.candidateAnnotations }.filter { $0.contains("粵") }
-                expect(enTyped == ["google.com", "I go to school by bus.", "我,.?", "我們"]
+                expect(enTyped == ["google.com ", "I go to school by bus. ", "我,.?", "我們"]
                        && cantoLeak.isEmpty && enSnaps[2].candidates.contains("但係") && !s36.isFullWidthMode,
                        "S13o(2d): BlendedQuick5English shares the English typing rules without Cantonese (typed=\(enTyped), canto=\(cantoLeak), but=\(enSnaps[2].candidates))")
                 s36.setFullWidthMode(false)
@@ -6079,6 +6079,7 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 let cleanBeforeCancel = !fm.fileExists(atPath: customEnDiskPath) && st36.isDirty
                 st36.loadAll()
                 let restoredOnCancel = !st36.enableEnglishTranslation
+                    && st36.addSpaceAfterEnglishCandidate
                     && st36.blendedCangjieGeneration == "3"
                     && st36.customEnglishWordCount == 0
                     && !st36.isDirty
@@ -6088,7 +6089,7 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 st36.selectTab(.general)
                 st36.deferredBinding(\.enableEnglishTranslation).wrappedValue = true
                 st36.deferredBinding(\.addSpaceAfterEnglishEnter).wrappedValue = true
-                st36.deferredBinding(\.addSpaceAfterEnglishCandidate).wrappedValue = true
+                st36.deferredBinding(\.addSpaceAfterEnglishCandidate).wrappedValue = false
                 st36.deferredBinding(\.mixedQuickEnglishFirst).wrappedValue = false
                 st36.deferredBinding(\.blendedCangjieGeneration).wrappedValue = "5"
                 st36.flushPendingViewActions()
@@ -6101,7 +6102,7 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                 let loadedDiskState36 = KeyKeyPlistStore.loadCustomEnglishTranslationState(userDir: v36PrefsDir)
                 let reloadedBeforeResetOK = reloaded36.enableEnglishTranslation
                     && reloaded36.addSpaceAfterEnglishEnter
-                    && reloaded36.addSpaceAfterEnglishCandidate
+                    && !reloaded36.addSpaceAfterEnglishCandidate
                     && !reloaded36.mixedQuickEnglishFirst
                     && reloaded36.blendedCangjieGeneration == "5"
                     && reloaded36.customEnglishWordCount == 2

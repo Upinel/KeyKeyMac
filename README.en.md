@@ -1,6 +1,7 @@
 <div align="center">
   <img src="docs/assets/keykey-logo.png" alt="KeyKey for macOS Logo" width="108" height="108" />
-  <h1>KeyKeyMac: English + Quick + En2Zh Mixed Typing</h1>
+  <h1>KeyKeyMac: Upinel Edition</h1>
+  <p>English + Quick + En2Zh mixed typing</p>
   <p><strong>The goal: the only input method you need on your computer, without even switching between English and Chinese.</strong></p>
   <p>
     <a href="README.md"><strong>繁體中文</strong></a> &nbsp;|&nbsp; <strong>English</strong>
@@ -23,8 +24,8 @@ These are the defaults in **Mixed (Quick 5 + EN)**. `␣` is the Space bar:
 
 | To type | Keys | Result |
 | :--- | :--- | :--- |
-| English | `hello` `␣` | `hello` |
-| A web address | `google.com` `␣` | `google.com` |
+| English | `hello` `␣` | `hello` (space added) |
+| A web address | `google.com` `␣` | `google.com` (space added) |
 | A Quick character | `ha` `2` | 香 |
 | A word from joined Quick codes | `hion` `2` | 我們 |
 | A four-character word | `dwjjmwlp` `2` | 東南西北 |
@@ -37,12 +38,14 @@ These are the defaults in **Mixed (Quick 5 + EN)**. `␣` is the Space bar:
 
 ### Typing English sentences
 
-The first Space commits the word and the second types a space. To press Space only once per word, open **Preferences → Cangjie** and, under the mixed input settings, turn on the option that adds a space after English is chosen with Space or `1`:
+Press Space once per word. It commits the English and adds the space, just like normal English typing. Punctuation typed straight after a word gets no extra space, as in `but,`.
 
-| Setting | Keys |
+| Add a space after choosing the typed English | Keys |
 | :--- | :--- |
-| Off (default) | `I␣␣go␣␣to␣␣school` |
-| On | `I␣go␣to␣school` |
+| On (default) | `I␣go␣to␣school` |
+| Off | `I␣␣go␣␣to␣␣school` |
+
+The setting is in **Preferences → Cangjie**, under mixed input. It is still off by default in v1.1.3.1, so turn it on yourself there; it is on by default from the next version.
 
 The same page has an option to add a space after English committed with `Enter`, and one to stop putting English first.
 
@@ -80,7 +83,7 @@ Requires macOS 13 or later, on Apple Silicon or Intel.
 Never having to switch is the goal. These limits remain:
 
 - **English with digits:** digits pick candidates while the candidate window is open, so typing something like `mp3` may select a candidate.
-- **Words containing a single-key character:** 一個, 中國 and similar words can't be typed as joined codes yet. Enter them one character at a time.
+- **Words containing a single-key character:** 一個, 大家 and similar words can't be typed as joined codes yet. Enter them one character at a time.
 - **Quick wildcards:** `?` and `*` are punctuation in the mixed modes, not wildcards.
 
 [Pull requests](https://github.com/Upinel/KeyKeyMac/pulls) are welcome.

@@ -55,7 +55,7 @@ public final class PreferencesStore: ObservableObject {
     @Published public var customAssocErrorMessage: String = ""
     @Published public var enableEnglishTranslation: Bool = false
     @Published public var addSpaceAfterEnglishEnter: Bool = false
-    @Published public var addSpaceAfterEnglishCandidate: Bool = false
+    @Published public var addSpaceAfterEnglishCandidate: Bool = true
     @Published public var mixedQuickEnglishFirst: Bool = true
     @Published public var customEnglishText: String = ""
     @Published public var customEnglishWordCount: Int = 0
@@ -448,7 +448,7 @@ public final class PreferencesStore: ObservableObject {
 
         enableEnglishTranslation = generalDoc.getBool("EnableEnglishTranslation", defaultValue: false)
         addSpaceAfterEnglishEnter = generalDoc.getBool("AddSpaceAfterEnglishEnter", defaultValue: false)
-        addSpaceAfterEnglishCandidate = generalDoc.getBool("AddSpaceAfterEnglishCandidate", defaultValue: false)
+        addSpaceAfterEnglishCandidate = generalDoc.getBool("AddSpaceAfterEnglishCandidate", defaultValue: true)
         mixedQuickEnglishFirst = generalDoc.getBool("MixedQuickEnglishFirst", defaultValue: true)
         let customEnState = KeyKeyPlistStore.loadCustomEnglishTranslationState(userDir: userDir)
         customEnglishText = customEnState.normalizedUtf8

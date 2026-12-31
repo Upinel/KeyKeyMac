@@ -1231,11 +1231,11 @@ impl EngineRuntime {
             .get_bool("AddSpaceAfterEnglishEnter", false)
     }
 
-    /// Opt-in: mixed input appends one space after the typed-English (`EN`) candidate is chosen.
+    /// On by default: mixed input appends one space after the typed-English (`EN`) candidate is chosen.
     fn adds_space_after_english_candidate(&self) -> bool {
         self.loader_plist
             .root()
-            .get_bool("AddSpaceAfterEnglishCandidate", false)
+            .get_bool("AddSpaceAfterEnglishCandidate", true)
     }
 
     pub fn has_english_translation_prefix(&self, raw_pat: &str) -> bool {
@@ -18924,9 +18924,10 @@ abc 乙
         assert_eq!(sess.handle_ov_key(&mut rt, KEY_SPACE, 0, "").committed_text, "特例");
 
         // Default (`MixedQuickEnglishFirst` unset): English is #1 on Space; Quick starts at 2.
+        // `AddSpaceAfterEnglishCandidate` is off here, so Space only confirms.
         fs::write(
             user_dir.join("com.keykeywin.KeyKey.plist"),
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>PrimaryInputMethod</key><string>BlendedQuick5</string></dict></plist>",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>PrimaryInputMethod</key><string>BlendedQuick5</string><key>AddSpaceAfterEnglishCandidate</key><string>false</string></dict></plist>",
         )
         .unwrap();
         rt.check_and_reload_config_if_needed(true, true);
@@ -18968,11 +18969,11 @@ abc 乙
             }
             assert_eq!(out, want);
         }
-        // `AddSpaceAfterEnglishCandidate`: one Space confirms and adds the space; punctuation,
+        // `AddSpaceAfterEnglishCandidate` (on when unset): one Space confirms and adds the space; punctuation,
         // Quick characters and Enter are unaffected.
         fs::write(
             user_dir.join("com.keykeywin.KeyKey.plist"),
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>PrimaryInputMethod</key><string>BlendedQuick5</string><key>AddSpaceAfterEnglishCandidate</key><string>true</string></dict></plist>",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>PrimaryInputMethod</key><string>BlendedQuick5</string></dict></plist>",
         )
         .unwrap();
         rt.check_and_reload_config_if_needed(true, true);

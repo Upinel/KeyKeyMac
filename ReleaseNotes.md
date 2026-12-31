@@ -6,7 +6,7 @@ Based on [keithligh/KeyKeyMac](https://github.com/keithligh/KeyKeyMac) v1.1.3.
 ### 繁體中文
 
 - **新增「混合輸入（速成五代＋粵語＋英譯）」及「混合輸入（速成五代＋英譯）」。** 後者不顯示粵語拼音候選，其餘規則相同。
-- **連打速成碼出詞：** 如 `hion` → 我們、`dwjjmwlp` → 東南西北，支援二至四字詞。含單鍵字的詞（如「一個」、「中國」）暫不支援。
+- **連打速成碼出詞：** 如 `hion` → 我們、`dwjjmwlp` → 東南西北，支援二至四字詞。含單鍵字的詞（如「一個」、「大家」）暫不支援。
 - **英文直接輸入：** 空白鍵送出第 1 位的英文原文，速成由 `2` 開始（可關閉）；`google.com`、`don't` 可整串輸入。
 - **固定半形輸出：** 兩種速成混合輸入不受全形模式及 `Shift+Space` 影響。
 - **新增兩項設定（預設關閉）：** 按 `Enter` 送出英文後加空格；選取英文原文（空白鍵／`1`）後加空格。位置：偏好設定 → 倉頡/速成 → 混合輸入。
@@ -15,7 +15,7 @@ Based on [keithligh/KeyKeyMac](https://github.com/keithligh/KeyKeyMac) v1.1.3.
 ### English
 
 - **Two new modes:** Mixed (Quick 5 + Cantonese + EN) and Mixed (Quick 5 + EN). The second omits Cantonese romanization candidates; everything else is the same.
-- **Words from concatenated Quick codes:** `hion` → 我們, `dwjjmwlp` → 東南西北 (2–4 characters). Words containing a single-key character, such as 一個 and 中國, are not supported yet.
+- **Words from concatenated Quick codes:** `hion` → 我們, `dwjjmwlp` → 東南西北 (2–4 characters). Words containing a single-key character, such as 一個 and 大家, are not supported yet.
 - **Direct English typing:** Space commits the typed English at `1` and Quick starts at `2` (can be turned off). `google.com` and `don't` can be typed in one go.
 - **Always half-width** in both Quick 5 mixed modes, regardless of Full-Width mode or `Shift+Space`.
 - **Two new settings, off by default:** add a space after English committed with `Enter`, or with Space / `1`.
