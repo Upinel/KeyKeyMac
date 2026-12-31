@@ -50,7 +50,9 @@ These are the defaults in **Mixed (Quick 5 + EN)**. `␣` is the Space bar and `
 | Part | Keys | Result |
 | :--- | :--- | :--- |
 | English | `I` `␣` `go` `␣` `to` `␣` `school` `␣` `by` `␣` `bus,` `␣` `and` `␣` | `I go to school by bus, and ` (a space after each word) |
-| Chinese | `on` `3` `a` `2` `mkod` `2` `vdvd` `2` | 今 日 天氣 好好 → 今日天氣好好 |
+| Quick characters | `on` `3` `a` `2` | 今日 |
+| English to Chinese | `weather` `2` | 天氣 |
+| A word from joined Quick codes | `vdvd` `2` | 好好 |
 
 - **Your typed English is always candidate 1.** Space commits it, and Chinese candidates start at `2`.
 - **Join Quick codes to get whole words.** This covers 2–4 character words in the lexicon plus your own associated phrases. Words you have picked before move up.
