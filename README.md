@@ -17,6 +17,8 @@
 英文、速成五代、英文翻譯成中文，全部在同一個模式內完成。打英文就出英文，打速成碼就選中文，想不起速成碼就直接打英文找中文。
 
 > **這是獨立發展的變體版本。** 本專案源自 Keith Li 的 [keithligh/KeyKeyMac](https://github.com/keithligh/KeyKeyMac)（v1.1.3），之後按自己的方向發展。原版以粵語輸入優先，並與 Windows、Linux 版保持一致；本版專注 macOS 上的英文＋速成＋英譯中混打。
+>
+> **分支紀錄：** 速成混打功能最初以 [keithligh/KeyKeyMac PR #10](https://github.com/keithligh/KeyKeyMac/pull/10) 提交給原版。因跨平台架構及產品方向不同，該 PR 沒有合併，並於 2026 年 12 月 31 日關閉，本專案由此獨立發展。
 
 ## 打法
 

@@ -17,6 +17,8 @@
 English, Quick 5 (速成五代) and English-to-Chinese translation (En2Zh) all work in one mode. Type English to get English, type a Quick code to pick Chinese, or type an English word to find the Chinese when you can't recall the code.
 
 > **This is an independent variant.** It diverged from Keith Li's [keithligh/KeyKeyMac](https://github.com/keithligh/KeyKeyMac) at v1.1.3 and now follows its own direction. The original puts Cantonese first and stays aligned with its Windows and Linux editions. This variant focuses on mixed English + Quick + En2Zh typing on macOS.
+>
+> **For the record:** the Quick mixed modes were first proposed to the original project in [keithligh/KeyKeyMac PR #10](https://github.com/keithligh/KeyKeyMac/pull/10). Because of differences in cross-platform architecture and product direction, the PR was not merged. It was closed on 31 December 2026, and this project has continued independently since.
 
 ## How it works
 
