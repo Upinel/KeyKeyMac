@@ -24,7 +24,7 @@ English, Quick 5 (速成五代) and English-to-Chinese translation (En2Zh) all w
 
 This is a variant of Keith Sir's KeyKeyMac that lets you type **English + Quick + En2Zh** together without switching input methods.
 
-Keith Sir's original mixes **Cangjie + Cantonese + En2Zh** and puts Chinese first. English is committed with `Enter`, so for longer English text you would usually switch input methods. I built on that to mix **English (typed naturally with `Space` or `Enter`) + Quick (whole words from joined codes) + En2Zh**.
+Keith Sir's original mixes **Cangjie + Cantonese + En2Zh** and puts Chinese first. English is committed with `Enter`, so for longer English text you would usually switch input methods. I built on that to mix **English (typed naturally: `Space` adds a space, `Enter` does not) + Quick (whole words from joined codes) + En2Zh**.
 
 The main trade-off is that Quick's usual number 1 candidate is now number 2, because number 1 is reserved for natural English typing. Quick candidates all move back one place, and in return English can simply be typed.
 
