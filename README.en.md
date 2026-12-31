@@ -20,6 +20,16 @@ English, Quick 5 (速成五代) and English-to-Chinese translation (En2Zh) all w
 >
 > **For the record:** the Quick mixed modes were first proposed to the original project in [keithligh/KeyKeyMac PR #10](https://github.com/keithligh/KeyKeyMac/pull/10). Because of differences in cross-platform architecture and product direction, the PR was not merged. It was closed on 31 December 2026, and this project has continued independently since.
 
+## A note from the author
+
+This is a variant of Keith Sir's KeyKeyMac that lets you type **English + Quick + En2Zh** together without switching input methods.
+
+Keith Sir's original mixes **Cangjie + Cantonese + En2Zh** and puts Chinese first. English is committed with `Enter`, so for longer English text you would usually switch input methods. I built on that to mix **English (typed naturally with `Space` or `Enter`) + Quick (whole words from joined codes) + En2Zh**.
+
+The main trade-off is that Quick's usual number 1 candidate is now number 2, because number 1 is reserved for natural English typing. Quick candidates all move back one place, and in return English can simply be typed.
+
+— Upinel
+
 ## How it works
 
 These are the defaults in **Mixed (Quick 5 + EN)**. `␣` is the Space bar:
