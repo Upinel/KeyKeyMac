@@ -38,6 +38,7 @@ These are the defaults in **Mixed (Quick 5 + EN)**. `␣` is the Space bar:
 | :--- | :--- | :--- |
 | English | `hello` `␣` | `hello` (space added) |
 | A web address | `google.com` `Enter` | `google.com` (no space) |
+| Code, or any English you want without a trailing space | `console.log` `Enter` | `console.log` (no space) |
 | Open a site from the browser address bar | `google.com` `Enter` `Enter` | The first commits `google.com`, the second opens the site |
 | A Quick character | `ha` `2` | 香 |
 | A word from joined Quick codes | `hion` `2` | 我們 |
