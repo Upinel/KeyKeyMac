@@ -135,6 +135,7 @@ final class KeyKeyPreferencesAppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         NSApp.applicationIconImage = KeyKeyIconRenderer.renderAppEmblem(size: 128)
 
+        KeyKeyCinHelper.seedFirstRunDefaults(userDir: KeyKeyPlistStore.resolveUserConfigDir())
         let st = PreferencesStore()
         self.store = st
         applyCliArguments(store: st)

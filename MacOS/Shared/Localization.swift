@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Trilingual Localization (zh-HK / zh-CN / en) & Product Constants
 
 public enum KeyKeyLocalization {
-    public static let appVersion = "1.1.3.1"
+    public static let appVersion = "1.1.3.2"
     public static let authorLinkedInURL = "https://www.linkedin.com/in/keithlihk/"
     public static let authorWebsiteURL = "https://keithli.com/"
     // This fork ships its own releases; checking upstream would replace the Mixed Quick 5 modes.

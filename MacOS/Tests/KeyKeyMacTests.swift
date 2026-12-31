@@ -1795,10 +1795,10 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
             if let plistData = try? Data(contentsOf: plistURL),
                let plistObj = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any] {
                 expect((plistObj["CFBundleDevelopmentRegion"] as? String) == "en", "S12: KeyKey.app Info.plist sets CFBundleDevelopmentRegion = en (OpenVanilla 1.8.7)")
-                expect((plistObj["CFBundleShortVersionString"] as? String) == "1.1.3.1", "S12: KeyKey.app Info.plist sets CFBundleShortVersionString = 1.1.3.1")
+                expect((plistObj["CFBundleShortVersionString"] as? String) == "1.1.3.2", "S12: KeyKey.app Info.plist sets CFBundleShortVersionString = 1.1.3.2")
                 expect((plistObj["CFBundleSignature"] as? String) == "KEYK", "S12: KeyKey.app Info.plist sets CFBundleSignature = KEYK")
-                expect((plistObj["CFBundleVersion"] as? String) == "1.1.3.1", "S12: KeyKey.app Info.plist sets CFBundleVersion = 1.1.3.1")
-                expect(KeyKeyLocalization.appVersion == "1.1.3.1" && KeyKeyUpdateChecker.compareSemVer("1.1.3", "1.1.3.1") == .orderedAscending && KeyKeyUpdateChecker.compareSemVer("1.1.3.1", "1.1.4") == .orderedAscending, "S12: KeyKeyLocalization.appVersion == 1.1.3.1 and versions compare 1.1.3 < 1.1.3.1 < 1.1.4")
+                expect((plistObj["CFBundleVersion"] as? String) == "1.1.3.2", "S12: KeyKey.app Info.plist sets CFBundleVersion = 1.1.3.2")
+                expect(KeyKeyLocalization.appVersion == "1.1.3.2" && KeyKeyUpdateChecker.compareSemVer("1.1.3", "1.1.3.2") == .orderedAscending && KeyKeyUpdateChecker.compareSemVer("1.1.3.2", "1.1.4") == .orderedAscending, "S12: KeyKeyLocalization.appVersion == 1.1.3.2 and versions compare 1.1.3 < 1.1.3.2 < 1.1.4")
                 expect((plistObj["InputMethodConnectionName"] as? String) == "KeyKey_1_Connection", "S12: KeyKey.app Info.plist keeps InputMethodConnectionName for macOS 13-15 legacy IMKServer compatibility")
                 expect((plistObj["LSApplicationCategoryType"] as? String) == "public.app-category.utilities", "S12: KeyKey.app Info.plist sets LSApplicationCategoryType")
                 expect((plistObj["LSHasLocalizedDisplayName"] as? Bool) == true, "S12: KeyKey.app Info.plist sets LSHasLocalizedDisplayName = true")
@@ -6004,6 +6004,41 @@ private func runAllTests(dataDir: String, appBundlePath: String?) {
                        && prefsExtraSrc.contains(".tag(\"Pinyin\")")
                        && prefsCoreSrc.contains("CharacterSetPicker(store: store, selection: store.deferredBinding(\\.pinyinCharSet), defaultKey: \"\")"),
                        "S14: v1.0.34 PreferencesMain retitles Phonetic tab to 拼音／注音 / Pinyin / Phonetic, PhrasesTabView exposes Pinyin tag, and HanyuPinyin uses defaultKey='' on CharacterSetPicker")
+            }
+
+            // First-run defaults: only the two Quick 5 mixed modes enabled; existing settings are never touched.
+            do {
+                let seedDir = NSTemporaryDirectory() + "keykey_first_run_\(UUID().uuidString)"
+                try? fm.createDirectory(atPath: seedDir, withIntermediateDirectories: true)
+                defer { try? fm.removeItem(atPath: seedDir) }
+                let seeded = KeyKeyCinHelper.seedFirstRunDefaults(userDir: seedDir)
+                let seedRt = KeyKeyRuntime(dataDir: dataDir, userDir: seedDir)
+                let seedEnabled = seedRt.availableInputMethods().filter { !$0.suppressed }.map { $0.identifier }
+                let seedPrefs = PreferencesStore(userDir: seedDir, dataDir: dataDir)
+                let prefsEnabled = seedPrefs.moduleRows.filter { $0.enabled }.map { $0.id }
+                let seedSession = seedRt.createSession()
+                seedSession.activate()
+                var seedOut = ""
+                for ch in "go hion2".utf8 {
+                    seedOut += seedSession.handleOVKey(keyCode: UInt32(ch), modifiers: 0).committedText
+                }
+                expect(seeded && seedEnabled == ["BlendedQuick5", "BlendedQuick5English"]
+                       && prefsEnabled == seedEnabled
+                       && seedPrefs.primaryInputMethod == "BlendedQuick5English"
+                       && seedPrefs.horizontalCandidatePanel && seedPrefs.themeMode == "Dark"
+                       && seedPrefs.blendedCangjieGeneration == "5"
+                       && seedPrefs.addSpaceAfterEnglishCandidate && seedPrefs.mixedQuickEnglishFirst
+                       && seedOut == "go 我們",
+                       "S14: First run enables only the two Quick 5 mixed modes (engine=\(seedEnabled), prefs=\(prefsEnabled), typed='\(seedOut)')")
+
+                let keepDoc = KeyKeyPlistDocument()
+                keepDoc.setString("PrimaryInputMethod", "SmartCantonese")
+                let keepPath = KeyKeyPlistStore.pathForModule(userDir: seedDir)
+                try? KeyKeyPlistStore.saveAtomic(path: keepPath, doc: keepDoc)
+                let keepBefore = try? Data(contentsOf: URL(fileURLWithPath: keepPath))
+                let reseeded = KeyKeyCinHelper.seedFirstRunDefaults(userDir: seedDir)
+                expect(!reseeded && keepBefore != nil && (try? Data(contentsOf: URL(fileURLWithPath: keepPath))) == keepBefore,
+                       "S14: First-run defaults never change an existing install")
             }
 
             // v1.0.35 + v1.0.36: 12 built-in moduleRows matching KeyKeyCinHelper.builtInOrderedModuleIds,

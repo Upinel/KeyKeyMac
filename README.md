@@ -7,7 +7,7 @@
     <strong>繁體中文</strong> &nbsp;|&nbsp; <a href="README.en.md"><strong>English</strong></a>
   </p>
   <p>
-    <a href="https://github.com/Upinel/KeyKeyMac/releases/latest"><img src="docs/assets/badge-release.svg" alt="最新版本 v1.1.3.1" height="24" /></a>
+    <a href="https://github.com/Upinel/KeyKeyMac/releases/latest"><img src="docs/assets/badge-release.svg" alt="最新版本 v1.1.3.2" height="24" /></a>
     <a href="#下載及安裝"><img src="docs/assets/badge-platform.svg" alt="macOS 13+: Apple Silicon 與 Intel" height="24" /></a>
     <a href="#私隱"><img src="docs/assets/badge-privacy.svg" alt="離線輸入法引擎、零追蹤" height="24" /></a>
     <a href="LICENSE.txt"><img src="docs/assets/badge-license.svg" alt="MIT 開源授權" height="24" /></a>
@@ -45,7 +45,7 @@
 | 開啟（預設） | `I␣go␣to␣school` |
 | 關閉 | `I␣␣go␣␣to␣␣school` |
 
-這個設定在「**偏好設定 → 倉頡/速成 → 混合輸入**」。v1.1.3.1 仍是預設關閉，請先自行開啟；下一版起預設開啟。
+這個設定在「**偏好設定 → 倉頡/速成 → 混合輸入**」。從 v1.1.3.1 或之前升級時，會保留你已儲存的選擇。
 
 同一頁還可以設定按 `Enter` 送出英文後自動加空格，或關閉「英文排第 1 位」。
 
@@ -56,7 +56,9 @@
 | **混合輸入（速成五代＋英譯）** | 本版的重點：英文、速成五代、英譯中 |
 | **混合輸入（速成五代＋粵語＋英譯）** | 同上，另加粵語拼音候選 |
 
-兩者的英文輸入、連打出詞、半形標點和設定完全相同。原版的 12 種輸入法全部保留，包括智慧粵語、倉頡、五筆畫、漢語拼音、注音，以及自訂 `.cin` 碼表。
+兩者的英文輸入、連打出詞、半形標點和設定完全相同。全新安裝只會啟用這兩個模式，並預設使用深色主題和橫式候選窗。
+
+原版的 12 種輸入法全部保留，包括智慧粵語、倉頡、五筆畫、漢語拼音和注音，可在「**偏好設定 → 一般**」啟用；自訂 `.cin` 碼表同樣支援。
 
 ## 下載及安裝
 
@@ -64,13 +66,15 @@
 
 | 檔案 | 說明 |
 | :--- | :--- |
-| **[KeyKeyMac-1.1.3.1.pkg](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.1/KeyKeyMac-1.1.3.1.pkg)** | 安裝程式（建議） |
-| [KeyKeyMac-1.1.3.1-Universal.dmg](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.1/KeyKeyMac-1.1.3.1-Universal.dmg) | 磁碟映像檔，內附安裝程式及解除安裝工具 |
-| [SHA256SUMS.txt](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.1/SHA256SUMS.txt) | 校驗碼 |
+| **[KeyKeyMac-1.1.3.2.pkg](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.2/KeyKeyMac-1.1.3.2.pkg)** | 安裝程式（建議） |
+| [KeyKeyMac-1.1.3.2-Universal.dmg](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.2/KeyKeyMac-1.1.3.2-Universal.dmg) | 磁碟映像檔，內附安裝程式及解除安裝工具 |
+| [SHA256SUMS.txt](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.2/SHA256SUMS.txt) | 校驗碼 |
 
 1. **安裝：** 執行 `.pkg`。安裝檔未經 Apple 公證，如被阻擋，請到「**系統設定 → 隱私權與安全性**」點按「**強制打開**」。
 2. **切換到 KeyKey：** 按 `⌃Space` 或 `🌐`。如果找不到，到「**系統設定 → 鍵盤 → 文字輸入 → 輸入來源 → 編輯…**」加入 KeyKey，或登出再登入一次。
-3. **選擇混打模式：** KeyKey 預設是智慧粵語。按選單列的 KeyKey 圖示，選「**混合輸入（速成五代＋英譯）**」；也可以按 `Ctrl + \` 逐個切換。
+3. **開始打字：** 全新安裝預設使用「**混合輸入（速成五代＋英譯）**」。按 `Ctrl + \` 可切換到加入粵語拼音的版本。
+
+從舊版或原版升級會保留你的設定；如仍在使用其他輸入法，請按選單列的 KeyKey 圖示選擇混打模式。
 
 > **與原版只能擇一安裝。** 兩者的 App 名稱和安裝位置相同，後安裝的會取代先安裝的，個人詞庫和設定會保留。
 

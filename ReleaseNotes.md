@@ -1,3 +1,35 @@
+## KeyKeyMac: Upinel Edition v1.1.3.2
+
+源自原作者 [keithligh/KeyKeyMac](https://github.com/keithligh/KeyKeyMac) v1.1.3 的獨立變體，專注英文＋速成＋英譯中混打。
+An independent variant that diverged from [keithligh/KeyKeyMac](https://github.com/keithligh/KeyKeyMac) v1.1.3, focused on mixed English + Quick + En2Zh typing.
+
+### 繁體中文
+
+- **英文送出後自動加空格，現在預設開啟：** 打英文時每個字只需按一次空白鍵。直接按標點不會多出空格，例如 `but,`。適用於所有混合輸入。
+- **如何關閉：** 偏好設定 → 倉頡/速成 → 混合輸入。已儲存過偏好設定的用戶會保留原來的選擇，如要使用請自行開啟。
+- **全新安裝只啟用兩個速成混打模式：** 預設使用「混合輸入（速成五代＋英譯）」、深色主題及橫式候選窗。其他輸入法仍然保留，可在「偏好設定 → 一般」啟用。升級會保留原有設定。
+- **說明文件改寫：** README 改為介紹本變體的打法、目標和已知限制。
+
+### English
+
+- **A space after typed English is now on by default:** press Space once per word. Punctuation typed straight after a word gets no extra space, as in `but,`. This applies to all mixed modes.
+- **To turn it off:** Preferences → Cangjie, under mixed input. If you have saved preferences before, your existing choice is kept, so turn it on there if you want it.
+- **New installs enable only the two Quick mixed modes:** they start in Mixed (Quick 5 + EN) with the dark theme and a horizontal candidate window. The other input methods are still included and can be enabled in Preferences → General. Upgrades keep existing settings.
+- **Rewritten documentation:** the README now covers how this variant works, its goal and its known limits.
+
+### 下載 / Downloads
+
+- `KeyKeyMac-1.1.3.2.pkg`：安裝程式（建議）/ Installer (recommended)
+- `KeyKeyMac-1.1.3.2-Universal.dmg`：磁碟映像檔，內附安裝程式及解除安裝工具 / Disk image with the installer and uninstaller
+- `SHA256SUMS.txt`：校驗碼 / Checksums
+
+支援 macOS 13 或以上，Apple Silicon 及 Intel 通用。安裝檔未經 Apple 公證；首次開啟如被阻擋，請到「系統設定 → 隱私權與安全性」選擇強制打開。個人詞庫及偏好設定會保留。
+Requires macOS 13 or later, Apple Silicon or Intel. The installer is not notarized by Apple; if it is blocked, use **Open Anyway** in System Settings → Privacy & Security. Your phrases and preferences are kept.
+
+原作者 / Original author: Keith Li. MIT License.
+
+---
+
 ## KeyKey for macOS v1.1.3.1（Upinel 分支版）
 
 以原作者 [keithligh/KeyKeyMac](https://github.com/keithligh/KeyKeyMac) v1.1.3 為基礎。

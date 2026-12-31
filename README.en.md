@@ -7,7 +7,7 @@
     <a href="README.md"><strong>繁體中文</strong></a> &nbsp;|&nbsp; <strong>English</strong>
   </p>
   <p>
-    <a href="https://github.com/Upinel/KeyKeyMac/releases/latest"><img src="docs/assets/badge-release.svg" alt="Release v1.1.3.1" height="24" /></a>
+    <a href="https://github.com/Upinel/KeyKeyMac/releases/latest"><img src="docs/assets/badge-release.svg" alt="Release v1.1.3.2" height="24" /></a>
     <a href="#download-and-install"><img src="docs/assets/badge-platform.svg" alt="macOS 13+: Apple Silicon and Intel" height="24" /></a>
     <a href="#privacy"><img src="docs/assets/badge-privacy.svg" alt="Privacy: Offline IME, 0 Telemetry" height="24" /></a>
     <a href="LICENSE.txt"><img src="docs/assets/badge-license.svg" alt="License: MIT" height="24" /></a>
@@ -45,7 +45,7 @@ Press Space once per word. It commits the English and adds the space, just like 
 | On (default) | `I␣go␣to␣school` |
 | Off | `I␣␣go␣␣to␣␣school` |
 
-The setting is in **Preferences → Cangjie**, under mixed input. It is still off by default in v1.1.3.1, so turn it on yourself there; it is on by default from the next version.
+The setting is in **Preferences → Cangjie**, under mixed input. If you upgrade from v1.1.3.1 or earlier, a choice you already saved is kept.
 
 The same page has an option to add a space after English committed with `Enter`, and one to stop putting English first.
 
@@ -56,7 +56,9 @@ The same page has an option to add a space after English committed with `Enter`,
 | **Mixed (Quick 5 + EN)** | The focus of this variant: English, Quick 5 and En2Zh |
 | **Mixed (Quick 5 + Cantonese + EN)** | The same, plus Cantonese romanization candidates |
 
-English typing, joined codes, half-width punctuation and settings are identical in both. All 12 input methods from the original are still here, including Smart Cantonese, Cangjie, 5-Stroke, Hanyu Pinyin and Phonetic, along with custom `.cin` tables.
+English typing, joined codes, half-width punctuation and settings are identical in both. New installs enable only these two modes, with the dark theme and a horizontal candidate window.
+
+All 12 input methods from the original are still included, such as Smart Cantonese, Cangjie, 5-Stroke, Hanyu Pinyin and Phonetic. Enable them in **Preferences → General**. Custom `.cin` tables work too.
 
 ## Download and install
 
@@ -64,13 +66,15 @@ Requires macOS 13 or later, on Apple Silicon or Intel.
 
 | File | Description |
 | :--- | :--- |
-| **[KeyKeyMac-1.1.3.1.pkg](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.1/KeyKeyMac-1.1.3.1.pkg)** | Installer (recommended) |
-| [KeyKeyMac-1.1.3.1-Universal.dmg](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.1/KeyKeyMac-1.1.3.1-Universal.dmg) | Disk image with the installer and uninstaller |
-| [SHA256SUMS.txt](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.1/SHA256SUMS.txt) | Checksums |
+| **[KeyKeyMac-1.1.3.2.pkg](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.2/KeyKeyMac-1.1.3.2.pkg)** | Installer (recommended) |
+| [KeyKeyMac-1.1.3.2-Universal.dmg](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.2/KeyKeyMac-1.1.3.2-Universal.dmg) | Disk image with the installer and uninstaller |
+| [SHA256SUMS.txt](https://github.com/Upinel/KeyKeyMac/releases/download/v1.1.3.2/SHA256SUMS.txt) | Checksums |
 
 1. **Install:** run the `.pkg`. It is not notarized by Apple, so if macOS blocks it, go to **System Settings → Privacy & Security** and click **Open Anyway**.
 2. **Switch to KeyKey:** press `⌃Space` or `🌐`. If it is missing, add KeyKey under **System Settings → Keyboard → Text Input → Input Sources → Edit…**, or log out and back in.
-3. **Choose the mixed mode:** KeyKey starts in Smart Cantonese. Click the KeyKey icon in the menu bar and choose **Mixed (Quick 5 + EN)**, or press `Ctrl + \` to cycle through the modes.
+3. **Start typing:** new installs use **Mixed (Quick 5 + EN)**. Press `Ctrl + \` to switch to the version with Cantonese romanization.
+
+Upgrading from an earlier version or from the original keeps your settings. If you are still in another input method, click the KeyKey icon in the menu bar and choose a mixed mode.
 
 > **You can have either this variant or the original installed, not both.** They share the same app name and location, so the one installed last replaces the other. Your phrases and settings are kept.
 

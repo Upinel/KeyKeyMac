@@ -348,6 +348,7 @@ public final class KeyKeyAppDelegate: NSObject, NSApplicationDelegate {
 
         let dataDir = KeyKeyPlistStore.resolveDataDir()
         let userDir = KeyKeyPlistStore.resolveUserConfigDir()
+        KeyKeyCinHelper.seedFirstRunDefaults(userDir: userDir)
         let rt = KeyKeyRuntime(dataDir: dataDir, userDir: userDir)
         if !rt.isInitialized {
             NSLog("[KeyKeyMac] Engine runtime initialization failed: %@", rt.lastError)

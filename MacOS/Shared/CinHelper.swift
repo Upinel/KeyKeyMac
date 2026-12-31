@@ -365,6 +365,44 @@ public enum KeyKeyCinHelper {
         return result
     }
 
+    /// Upinel Edition defaults, written once on a new install: only the two Quick 5 mixed modes are
+    /// enabled. Does nothing when the main plist exists, so upgrades keep the user's own settings.
+    /// Call before the engine starts, because the engine creates the main plist.
+    @discardableResult
+    public static func seedFirstRunDefaults(userDir: String) -> Bool {
+        let fm = FileManager.default
+        let generalPath = KeyKeyPlistStore.pathForModule(userDir: userDir)
+        guard !fm.fileExists(atPath: generalPath) else { return false }
+
+        let enabled = ["BlendedQuick5English", "BlendedQuick5"]
+        let general = KeyKeyPlistDocument()
+        general.setString("PrimaryInputMethod", enabled[0])
+        general.setArray("ModulesSuppressedFromUI", builtInOrderedModuleIds.filter { !enabled.contains($0) })
+        general.setString("OneDimensionalCandidatePanelStyle", "horizontal")
+        general.setString("Win11ThemeMode", "Dark")
+
+        let blended = KeyKeyPlistDocument()
+        blended.setString("CangjieGeneration", "5")
+        var modules: [(String, KeyKeyPlistDocument)] = [("BlendedMixed", blended)]
+        for id in ["Generic-simplex5-hk-cin", "Generic-cj5-hk-cin"] {
+            let doc = loadOrCreateDefaultGenericPlist(userDir: userDir, moduleId: id)
+            doc.setString("UseOverrideTable", "Punctuations-cj-halfwidth-cin")
+            modules.append((id, doc))
+        }
+        do {
+            for (id, doc) in modules {
+                let path = KeyKeyPlistStore.pathForModule(userDir: userDir, moduleSuffix: id)
+                if !fm.fileExists(atPath: path) { try KeyKeyPlistStore.saveAtomic(path: path, doc: doc) }
+            }
+            // Last, because its existence marks the first run as done.
+            try KeyKeyPlistStore.saveAtomic(path: generalPath, doc: general)
+            return true
+        } catch {
+            NSLog("[KeyKeyMac] Could not write first-run defaults: %@", error.localizedDescription)
+            return false
+        }
+    }
+
     public static func loadOrCreateDefaultGenericPlist(
         userDir: String,
         moduleId: String,
