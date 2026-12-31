@@ -45,6 +45,13 @@ These are the defaults in **Mixed (Quick 5 + EN)**. `␣` is the Space bar and `
 | A four-character word | `dwjjmwlp` `2` | 東南西北 |
 | English to Chinese | `but` `2` | 但係 |
 
+**A full mixed sentence:** `I go to school by bus, and 今日天氣好好` ("the weather is lovely today"), without switching input methods.
+
+| Part | Keys | Result |
+| :--- | :--- | :--- |
+| English | `I` `␣` `go` `␣` `to` `␣` `school` `␣` `by` `␣` `bus,` `␣` `and` `␣` | `I go to school by bus, and ` (a space after each word) |
+| Chinese | `on` `3` `a` `2` `mkod` `2` `vdvd` `2` | 今 日 天氣 好好 → 今日天氣好好 |
+
 - **Your typed English is always candidate 1.** Space commits it, and Chinese candidates start at `2`.
 - **Join Quick codes to get whole words.** This covers 2–4 character words in the lexicon plus your own associated phrases. Words you have picked before move up.
 - **En2Zh:** `forget` offers 唔記得 and `lift` offers 𨋢, for example. You can also import your own `CustomEnglishTranslation.txt`.
